@@ -156,12 +156,12 @@ pub fn wait(store: &Store, showing: Showing, cancel: &Cancel) -> Result<String, 
     match accept_pairing(&listener, &store.key, &store.name(), Kind::Computer, &code, cancel, deadline, |from, e| {
         eprintln!("A pairing attempt from {from} failed: {e}")
     }) {
-        Ok((paired, _)) => cancel
+        Ok((paired, from)) => cancel
             .commit(|| {
                 if Instant::now() >= deadline {
                     Err("Nothing paired in time. Run droidtop-agent pair again for a new code.".into())
                 } else {
-                    keep(store, paired)
+                    keep(store, paired, Some(from))
                 }
             })
             .map_err(|_| "Pairing stopped.".to_string())?,
@@ -204,14 +204,21 @@ pub fn pair(store: &Store, input: &str) -> Result<String, String> {
     if invite.peer.is_some_and(|p| p != paired.peer) {
         return Err("The device that answered is not the one in the invitation; nothing was paired.".into());
     }
-    keep(store, paired)
+    keep(store, paired, Some(address))
 }
 
 /// Pins a device that paired, by its certificate's key: a handheld, or
 /// another computer (owner, 2026-10-16: computer-to-computer pairing is a
 /// Pythia feature; docs/DESIGN.md section 3, "Kinds of device").
-fn keep(store: &Store, paired: Paired) -> Result<String, String> {
+///
+/// [`at`] is where the two met (the address dialled, or the one that connected), kept as where the device was last
+/// seen: a computer paired by a QR code's text has no other way to find the one it paired with, as it was not
+/// found by a broadcast, and a device in its own network namespace (a distrobox, a container) never is.
+fn keep(store: &Store, paired: Paired, at: Option<SocketAddr>) -> Result<String, String> {
     store.add_device(paired.peer, &paired.name, paired.kind).map_err(|e| format!("Paired, but the pairing could not be saved: {e}"))?;
+    if let Some(at) = at {
+        store.seen(&paired.peer, Some(at.to_string()));
+    }
     Ok(paired.name)
 }
 
@@ -429,7 +436,7 @@ impl Comparison {
             .comparing
             .finish(&mut comparison_io(&mut self.stream, &self.cancellation)?, &store.key, &store.name(), Kind::Computer, same)
             .map_err(|e| format!("Nothing was paired: {e}"))?;
-        self.cancellation.commit(|| keep(store, paired))
+        self.cancellation.commit(|| keep(store, paired, None))
     }
 }
 
@@ -743,6 +750,12 @@ mod tests {
         };
         assert_eq!(kind_of(&a, b_peer), Some(Kind::Computer));
         assert_eq!(kind_of(&b, a_peer), Some(Kind::Computer));
+        // Each keeps where the other was met: the dialled address on one side, the caller's on the other.
+        let seen_at = |s: &Store, peer: droidtop_agent_core::keys::PeerId| {
+            s.devices_now().into_iter().find(|d| d.id == peer.to_hex()).and_then(|d| d.last_address)
+        };
+        assert!(seen_at(&b, a_peer).is_some_and(|at| at.starts_with("127.0.0.1:")), "{:?}", seen_at(&b, a_peer));
+        assert!(seen_at(&a, b_peer).is_some_and(|at| at.starts_with("127.0.0.1:")), "{:?}", seen_at(&a, b_peer));
     }
 
     #[test]

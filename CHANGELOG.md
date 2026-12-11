@@ -5,11 +5,18 @@ All notable changes to mytop-sync. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.3.0]
+
 ### Added
 - `Request::Watch { stream }` lets a paired handheld watch the computer's whole desktop with no game started (hello feature `watch`). The computer answers `Response::Watch` with `watching` (and its windowcast address when it knows one), `not_allowed`, `games_only` or `failed`. `Host::watch` answers it; its default says the computer cannot stream its desktop.
 
 ### Changed (breaking)
 - `Request` and `Response` each gain a `Watch` variant, so a program that matches every variant must handle them. An agent built on 0.2 answers a `watch` request with a protocol error: check for the `watch` hello feature before sending one.
+
+### Fixed
+- A device paired by a QR code's text, or by a code from another computer, keeps the address it was met at as where it
+  was last seen. It was left with none, so the computer could not find the device it had just paired with unless a
+  broadcast reached it, which it cannot from a container or a distrobox with its own network.
 
 ## [0.2.4]
 
