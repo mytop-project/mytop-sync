@@ -5,6 +5,11 @@ All notable changes to mytop-sync. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+### Fixed
+- A device paired by a QR code's text, or by a code from another computer, keeps the address it was met at as where it
+  was last seen. It was left with none, so the computer could not find the device it had just paired with unless a
+  broadcast reached it, which it cannot from a container or a distrobox with its own network.
+
 ## [0.2.4]
 
 ### Fixed
