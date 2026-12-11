@@ -155,7 +155,8 @@ jobs:
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          ref=main
+          # droidtop has no main: with no paired branch, its default branch (stable) is built, which an empty ref checks out.
+          ref=""
           # A change that droidtop must follow is one change in two repositories: a ci/ branch of the same name there
           # is built with this one, or the branch .github/users-build-ref names while the users' half has not landed
           # (the same branch name in droidtop-agent and droidtop: mytop-project/tracker#798's ci/link-change).
