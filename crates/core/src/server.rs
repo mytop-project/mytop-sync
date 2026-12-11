@@ -13,7 +13,7 @@ use crate::copy::{Copy, CopyFile};
 use crate::keys::PeerId;
 use crate::library::Change;
 use crate::manifest::{self, Manifest};
-use crate::proto::{check_announcements, Announcements, GameRef, Launch, Offer, Request, Response, StreamAsk, NOT_OFFERED};
+use crate::proto::{check_announcements, Announcements, GameRef, Launch, Offer, Request, Response, StreamAsk, Watch, NOT_OFFERED};
 use crate::saves::{self, Roots, SaveSpec};
 use crate::savesync::{entry_for, keep_copy, receive_file, send_contents};
 use crate::{Error, Result, FEATURES, PROTOCOL_VERSION};
@@ -73,6 +73,12 @@ pub trait Host: Send + Sync {
     /// With [`stream`], the handheld also asks to watch it (section 22).
     fn launch_game(&self, _peer: &PeerId, _game: &GameRef, _stream: Option<&StreamAsk>) -> Launch {
         Launch::Failed { message: "this computer cannot start games".into() }
+    }
+    /// Lets [`peer`] watch this whole computer (hello feature `watch`): the
+    /// agent starts its windowcast host and trusts the viewer, for a handheld
+    /// the person lets start games and watch every window (section 22).
+    fn watch(&self, _peer: &PeerId, _stream: &StreamAsk) -> Watch {
+        Watch::Failed { message: "this computer cannot stream its desktop".into() }
     }
     fn library_pull(&self, peer: &PeerId, since: u64) -> Result<(Vec<Change>, u64)>;
     fn library_push(&self, peer: &PeerId, changes: Vec<Change>) -> Result<()>;
@@ -263,6 +269,7 @@ fn session<S: Read + Write>(
                 _ => Err(Error::Protocol("no game folder is being sent".into())),
             },
             Request::LaunchGame { game, stream } => Ok(Response::Launch { outcome: host.launch_game(&peer, &game, stream.as_ref()) }),
+            Request::Watch { stream } => Ok(Response::Watch { outcome: host.watch(&peer, &stream) }),
             Request::Announce { values } => match check_announcements(&values) {
                 Ok(()) => host.announce(&peer, values).map(|values| Response::Announced { values }),
                 Err(why) => Err(Error::Protocol(why)),

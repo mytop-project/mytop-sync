@@ -157,6 +157,16 @@ pub enum Request {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         stream: Option<StreamAsk>,
     },
+    /// Watch this computer's whole desktop, with no game started (hello
+    /// feature `watch`): the computer's windowcast host starts if it is not
+    /// serving yet and trusts [`stream`]'s viewer, which then sees every
+    /// window and each display (docs/DESIGN.md section 22). It answers
+    /// [`Response::Watch`]. Only a handheld the person lets start games and
+    /// watch everything may; one that may watch only the games it starts is
+    /// refused.
+    Watch {
+        stream: StreamAsk,
+    },
     /// This device's announcements, all of them, in place of those it sent
     /// before (hello feature `announce`); the other answers
     /// [`Response::Announced`] with its own.
@@ -207,6 +217,27 @@ pub enum Launch {
     Failed { message: String },
 }
 
+/// What the computer did with a [`Request::Watch`].
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(tag = "result", rename_all = "snake_case")]
+pub enum Watch {
+    /// The computer's windowcast host is serving and trusts the viewer.
+    /// `address` is where it listens (`HOST:PORT`), for a host that knows;
+    /// absent, the handheld assumes windowcast's default port on the address
+    /// it reached the computer at, as for [`Launch::Started`].
+    Watching {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        address: Option<String>,
+    },
+    /// The person has not let this handheld start games on this computer,
+    /// which watching it needs.
+    NotAllowed,
+    /// The person lets this handheld watch only the games it starts here.
+    GamesOnly,
+    /// The computer could not stream its desktop; [`message`] says why.
+    Failed { message: String },
+}
+
 /// What a device offers one other device (docs/DESIGN.md section 20):
 /// nothing unless the person, or a handheld's pairing, set it.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -241,6 +272,10 @@ pub enum Response {
     /// The answer to [`Request::LaunchGame`].
     Launch {
         outcome: Launch,
+    },
+    /// The answer to [`Request::Watch`].
+    Watch {
+        outcome: Watch,
     },
     /// The computer's name and what it supports, and where its WireGuard
     /// answers from outside the LAN (`wg:<ip>:<port>`), for the handheld
@@ -331,6 +366,35 @@ pub enum Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The shapes on the wire for watching the whole desktop.
+    #[test]
+    fn a_watch_request_and_its_answers_have_a_fixed_shape() {
+        let ask = Request::Watch { stream: StreamAsk { via: "windowcast".into(), viewer: "cd".repeat(32) } };
+        let json = serde_json::to_string(&ask).unwrap();
+        assert_eq!(json, format!(r#"{{"t":"watch","stream":{{"via":"windowcast","viewer":"{}"}}}}"#, "cd".repeat(32)));
+        match serde_json::from_str::<Request>(&json).unwrap() {
+            Request::Watch { stream } => assert_eq!(stream.viewer, "cd".repeat(32)),
+            other => panic!("{other:?}"),
+        }
+        for (watch, json) in [
+            (Watch::Watching { address: None }, r#"{"t":"watch","outcome":{"result":"watching"}}"#),
+            (
+                Watch::Watching { address: Some("192.168.1.20:47100".into()) },
+                r#"{"t":"watch","outcome":{"result":"watching","address":"192.168.1.20:47100"}}"#,
+            ),
+            (Watch::NotAllowed, r#"{"t":"watch","outcome":{"result":"not_allowed"}}"#),
+            (Watch::GamesOnly, r#"{"t":"watch","outcome":{"result":"games_only"}}"#),
+            (Watch::Failed { message: "no".into() }, r#"{"t":"watch","outcome":{"result":"failed","message":"no"}}"#),
+        ] {
+            let answer = Response::Watch { outcome: watch.clone() };
+            assert_eq!(serde_json::to_string(&answer).unwrap(), json);
+            match serde_json::from_str::<Response>(json).unwrap() {
+                Response::Watch { outcome } => assert_eq!(outcome, watch),
+                other => panic!("{other:?}"),
+            }
+        }
+    }
 
     /// The shapes on the wire: a handheld and an agent built apart agree on them.
     #[test]

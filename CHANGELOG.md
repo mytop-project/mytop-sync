@@ -5,6 +5,12 @@ All notable changes to mytop-sync. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+### Added
+- `Request::Watch { stream }` lets a paired handheld watch the computer's whole desktop with no game started (hello feature `watch`). The computer answers `Response::Watch` with `watching` (and its windowcast address when it knows one), `not_allowed`, `games_only` or `failed`. `Host::watch` answers it; its default says the computer cannot stream its desktop.
+
+### Changed (breaking)
+- `Request` and `Response` each gain a `Watch` variant, so a program that matches every variant must handle them. An agent built on 0.2 answers a `watch` request with a protocol error: check for the `watch` hello feature before sending one.
+
 ## [0.2.4]
 
 ### Fixed
