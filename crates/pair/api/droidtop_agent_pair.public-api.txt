@@ -1,0 +1,51 @@
+pub mod droidtop_agent_pair
+pub struct droidtop_agent_pair::Comparison
+pub droidtop_agent_pair::Comparison::code: alloc::string::String
+pub droidtop_agent_pair::Comparison::name: alloc::string::String
+impl droidtop_agent_pair::Comparison
+pub fn droidtop_agent_pair::Comparison::cancellation(&self) -> alloc::rcs::arc::Arc<droidtop_agent_pair::ComparisonCancel>
+pub fn droidtop_agent_pair::Comparison::finish(self, &droidtop_agent_store::Store, bool) -> core::result::Result<alloc::string::String, alloc::string::String>
+pub struct droidtop_agent_pair::ComparisonCancel
+impl droidtop_agent_pair::ComparisonCancel
+pub fn droidtop_agent_pair::ComparisonCancel::cancel(&self)
+pub fn droidtop_agent_pair::ComparisonCancel::is_cancelled(&self) -> bool
+pub fn droidtop_agent_pair::ComparisonCancel::new() -> Self
+impl core::default::Default for droidtop_agent_pair::ComparisonCancel
+pub fn droidtop_agent_pair::ComparisonCancel::default() -> Self
+pub struct droidtop_agent_pair::Offering
+pub droidtop_agent_pair::Offering::offer: droidtop_agent_core::discovery::Offer
+impl droidtop_agent_pair::Offering
+pub fn droidtop_agent_pair::Offering::accept(self, &droidtop_agent_store::Store, &droidtop_agent_core::accept::Cancel) -> core::result::Result<droidtop_agent_pair::Comparison, alloc::string::String>
+pub fn droidtop_agent_pair::Offering::accept_with_cancel(self, &droidtop_agent_store::Store, &droidtop_agent_core::accept::Cancel, alloc::rcs::arc::Arc<droidtop_agent_pair::ComparisonCancel>) -> core::result::Result<droidtop_agent_pair::Comparison, alloc::string::String>
+impl core::ops::drop::Drop for droidtop_agent_pair::Offering
+pub fn droidtop_agent_pair::Offering::drop(&mut self)
+pub struct droidtop_agent_pair::Place
+pub droidtop_agent_pair::Place::address: alloc::string::String
+pub droidtop_agent_pair::Place::label: alloc::string::String
+impl core::clone::Clone for droidtop_agent_pair::Place
+pub fn droidtop_agent_pair::Place::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_pair::Place
+impl core::cmp::PartialEq for droidtop_agent_pair::Place
+pub fn droidtop_agent_pair::Place::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_pair::Place
+pub fn droidtop_agent_pair::Place::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_pair::Place
+pub struct droidtop_agent_pair::Showing
+pub droidtop_agent_pair::Showing::addresses: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_pair::Showing::code: alloc::string::String
+pub droidtop_agent_pair::Showing::places: alloc::vec::Vec<droidtop_agent_pair::Place>
+pub droidtop_agent_pair::Showing::port: u16
+pub droidtop_agent_pair::Showing::until: std::time::Instant
+impl droidtop_agent_pair::Showing
+pub fn droidtop_agent_pair::Showing::invite(&self, &droidtop_agent_store::Store) -> alloc::string::String
+pub fn droidtop_agent_pair::compare_find(&droidtop_agent_store::Store) -> core::result::Result<alloc::string::String, alloc::string::String>
+pub fn droidtop_agent_pair::compare_offer(&droidtop_agent_store::Store) -> core::result::Result<alloc::string::String, alloc::string::String>
+pub fn droidtop_agent_pair::computers(&droidtop_agent_store::Store, core::time::Duration) -> core::result::Result<alloc::vec::Vec<(droidtop_agent_core::discovery::Offer, core::net::socket_addr::SocketAddr)>, alloc::string::String>
+pub fn droidtop_agent_pair::listen() -> core::result::Result<droidtop_agent_pair::Showing, alloc::string::String>
+pub fn droidtop_agent_pair::offer(&droidtop_agent_store::Store, &str) -> core::result::Result<droidtop_agent_pair::Offering, alloc::string::String>
+pub fn droidtop_agent_pair::pair(&droidtop_agent_store::Store, &str) -> core::result::Result<alloc::string::String, alloc::string::String>
+pub fn droidtop_agent_pair::pick(&droidtop_agent_store::Store, &droidtop_agent_core::discovery::Offer, core::net::socket_addr::SocketAddr) -> core::result::Result<droidtop_agent_pair::Comparison, alloc::string::String>
+pub fn droidtop_agent_pair::pick_with_cancel(&droidtop_agent_store::Store, &droidtop_agent_core::discovery::Offer, core::net::socket_addr::SocketAddr, alloc::rcs::arc::Arc<droidtop_agent_pair::ComparisonCancel>) -> core::result::Result<droidtop_agent_pair::Comparison, alloc::string::String>
+pub fn droidtop_agent_pair::places(u16) -> alloc::vec::Vec<droidtop_agent_pair::Place>
+pub fn droidtop_agent_pair::show(&droidtop_agent_store::Store) -> core::result::Result<alloc::string::String, alloc::string::String>
+pub fn droidtop_agent_pair::wait(&droidtop_agent_store::Store, droidtop_agent_pair::Showing, &droidtop_agent_core::accept::Cancel) -> core::result::Result<alloc::string::String, alloc::string::String>

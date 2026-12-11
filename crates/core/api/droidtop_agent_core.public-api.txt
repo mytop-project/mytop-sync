@@ -1,0 +1,1451 @@
+pub mod droidtop_agent_core
+pub mod droidtop_agent_core::accept
+pub enum droidtop_agent_core::accept::Ended
+pub droidtop_agent_core::accept::Ended::Cancelled
+pub droidtop_agent_core::accept::Ended::Io(core::io::error::Error)
+pub droidtop_agent_core::accept::Ended::TimedOut
+impl core::fmt::Debug for droidtop_agent_core::accept::Ended
+pub fn droidtop_agent_core::accept::Ended::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct droidtop_agent_core::accept::Cancel
+impl droidtop_agent_core::accept::Cancel
+pub fn droidtop_agent_core::accept::Cancel::cancel(&self)
+pub fn droidtop_agent_core::accept::Cancel::commit<T>(&self, impl core::ops::function::FnOnce() -> T) -> core::result::Result<T, droidtop_agent_core::accept::Ended>
+pub fn droidtop_agent_core::accept::Cancel::is_cancelled(&self) -> bool
+pub fn droidtop_agent_core::accept::Cancel::new() -> droidtop_agent_core::accept::Cancel
+impl core::default::Default for droidtop_agent_core::accept::Cancel
+pub fn droidtop_agent_core::accept::Cancel::default() -> Self
+pub struct droidtop_agent_core::accept::Waiting<'a>
+impl<'a> droidtop_agent_core::accept::Waiting<'a>
+pub fn droidtop_agent_core::accept::Waiting<'a>::accept(&self) -> core::result::Result<(std::net::tcp::TcpStream, core::net::socket_addr::SocketAddr), droidtop_agent_core::accept::Ended>
+pub fn droidtop_agent_core::accept::Waiting<'a>::new(&'a std::net::tcp::TcpListener, &'a droidtop_agent_core::accept::Cancel, core::option::Option<std::time::Instant>) -> core::io::error::Result<droidtop_agent_core::accept::Waiting<'a>>
+impl core::ops::drop::Drop for droidtop_agent_core::accept::Waiting<'_>
+pub fn droidtop_agent_core::accept::Waiting<'_>::drop(&mut self)
+pub mod droidtop_agent_core::cert
+pub fn droidtop_agent_core::cert::certificate(&droidtop_agent_core::keys::DeviceKey) -> droidtop_agent_core::error::Result<rustls_pki_types::CertificateDer<'static>>
+pub fn droidtop_agent_core::cert::client_config(&droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId) -> droidtop_agent_core::error::Result<rustls::client::client_conn::ClientConfig>
+pub fn droidtop_agent_core::cert::fingerprint(&windowcast_identity::PeerId) -> [u8; 32]
+pub fn droidtop_agent_core::cert::fingerprint_hex(&windowcast_identity::PeerId) -> alloc::string::String
+pub fn droidtop_agent_core::cert::named_index(&[&droidtop_agent_core::keys::DeviceKey], core::option::Option<&str>) -> usize
+pub fn droidtop_agent_core::cert::peer_of(&rustls_pki_types::CertificateDer<'_>) -> droidtop_agent_core::error::Result<windowcast_identity::PeerId>
+pub fn droidtop_agent_core::cert::server_config(&[&droidtop_agent_core::keys::DeviceKey]) -> droidtop_agent_core::error::Result<rustls::server::server_conn::ServerConfig>
+pub fn droidtop_agent_core::cert::server_name(&windowcast_identity::PeerId) -> rustls_pki_types::server_name::ServerName<'static>
+pub mod droidtop_agent_core::channel
+pub struct droidtop_agent_core::channel::Channel<S: alloc::io::read::Read + core::io::write::Write>
+impl<S: alloc::io::read::Read + core::io::write::Write> droidtop_agent_core::channel::Channel<S>
+pub fn droidtop_agent_core::channel::Channel<S>::accept(S, &droidtop_agent_core::keys::DeviceKey, impl core::ops::function::Fn(&windowcast_identity::PeerId) -> bool) -> droidtop_agent_core::error::Result<Self>
+pub fn droidtop_agent_core::channel::Channel<S>::accept_any(S, &[&droidtop_agent_core::keys::DeviceKey], impl core::ops::function::Fn(&windowcast_identity::PeerId) -> bool) -> droidtop_agent_core::error::Result<(Self, usize)>
+pub fn droidtop_agent_core::channel::Channel<S>::connect(S, &droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId) -> droidtop_agent_core::error::Result<Self>
+pub fn droidtop_agent_core::channel::Channel<S>::peer(&self) -> windowcast_identity::PeerId
+pub fn droidtop_agent_core::channel::Channel<S>::recv(&mut self) -> droidtop_agent_core::error::Result<alloc::vec::Vec<u8>>
+pub fn droidtop_agent_core::channel::Channel<S>::recv_json<T: serde_core::de::DeserializeOwned>(&mut self) -> droidtop_agent_core::error::Result<T>
+pub fn droidtop_agent_core::channel::Channel<S>::send(&mut self, &[u8]) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::channel::Channel<S>::send_json<T: serde_core::ser::Serialize>(&mut self, &T) -> droidtop_agent_core::error::Result<()>
+pub const droidtop_agent_core::channel::MAX_MESSAGE: usize
+pub mod droidtop_agent_core::client
+pub enum droidtop_agent_core::client::ConnectError
+pub droidtop_agent_core::client::ConnectError::Failed(droidtop_agent_core::error::Error)
+pub droidtop_agent_core::client::ConnectError::NotPaired
+pub droidtop_agent_core::client::ConnectError::Unreachable(alloc::string::String)
+impl core::convert::From<droidtop_agent_core::error::Error> for droidtop_agent_core::client::ConnectError
+pub fn droidtop_agent_core::client::ConnectError::from(droidtop_agent_core::error::Error) -> Self
+impl core::fmt::Debug for droidtop_agent_core::client::ConnectError
+pub fn droidtop_agent_core::client::ConnectError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for droidtop_agent_core::client::ConnectError
+pub fn droidtop_agent_core::client::ConnectError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum droidtop_agent_core::client::Link
+pub droidtop_agent_core::client::Link::Tcp(std::net::tcp::TcpStream)
+pub droidtop_agent_core::client::Link::Tunnel(droidtop_agent_core::tunnel::TunnelStream)
+impl alloc::io::read::Read for droidtop_agent_core::client::Link
+pub fn droidtop_agent_core::client::Link::read(&mut self, &mut [u8]) -> core::io::error::Result<usize>
+impl core::io::write::Write for droidtop_agent_core::client::Link
+pub fn droidtop_agent_core::client::Link::flush(&mut self) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::client::Link::write(&mut self, &[u8]) -> core::io::error::Result<usize>
+pub enum droidtop_agent_core::client::Path
+pub droidtop_agent_core::client::Path::Lan
+pub droidtop_agent_core::client::Path::Rendezvous
+pub droidtop_agent_core::client::Path::Wireguard
+impl droidtop_agent_core::client::Path
+pub fn droidtop_agent_core::client::Path::name(self) -> &'static str
+impl core::clone::Clone for droidtop_agent_core::client::Path
+pub fn droidtop_agent_core::client::Path::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::client::Path
+impl core::cmp::PartialEq for droidtop_agent_core::client::Path
+pub fn droidtop_agent_core::client::Path::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::client::Path
+pub fn droidtop_agent_core::client::Path::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for droidtop_agent_core::client::Path
+impl core::marker::StructuralPartialEq for droidtop_agent_core::client::Path
+pub struct droidtop_agent_core::client::RendezvousSettings
+pub droidtop_agent_core::client::RendezvousSettings::servers: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_core::client::RendezvousSettings::state: std::path::PathBuf
+pub droidtop_agent_core::client::RendezvousSettings::stun: alloc::vec::Vec<alloc::string::String>
+impl core::clone::Clone for droidtop_agent_core::client::RendezvousSettings
+pub fn droidtop_agent_core::client::RendezvousSettings::clone(&self) -> Self
+impl core::fmt::Debug for droidtop_agent_core::client::RendezvousSettings
+pub fn droidtop_agent_core::client::RendezvousSettings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for droidtop_agent_core::client::RendezvousSettings
+pub fn droidtop_agent_core::client::RendezvousSettings::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::client::RendezvousSettings
+pub fn droidtop_agent_core::client::RendezvousSettings::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::client::Session
+pub droidtop_agent_core::client::Session::address: alloc::string::String
+pub droidtop_agent_core::client::Session::ch: droidtop_agent_core::channel::Channel<droidtop_agent_core::client::Link>
+pub droidtop_agent_core::client::Session::disco: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::client::Session::endpoints: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_core::client::Session::features: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_core::client::Session::moved_to: core::option::Option<windowcast_identity::PeerId>
+pub droidtop_agent_core::client::Session::name: alloc::string::String
+pub droidtop_agent_core::client::Session::path: droidtop_agent_core::client::Path
+impl droidtop_agent_core::client::Session
+pub fn droidtop_agent_core::client::Session::bye(self)
+pub fn droidtop_agent_core::client::Session::states(&self, &str) -> bool
+pub struct droidtop_agent_core::client::Target<'a>
+pub droidtop_agent_core::client::Target::addresses: &'a [alloc::string::String]
+pub droidtop_agent_core::client::Target::disco: core::option::Option<&'a str>
+pub droidtop_agent_core::client::Target::name: &'a str
+pub droidtop_agent_core::client::Target::peer: windowcast_identity::PeerId
+pub droidtop_agent_core::client::Target::rendezvous: core::option::Option<&'a droidtop_agent_core::client::RendezvousSettings>
+pub fn droidtop_agent_core::client::connect(&droidtop_agent_core::keys::DeviceKey, &droidtop_agent_core::client::Target<'_>) -> core::result::Result<droidtop_agent_core::client::Session, droidtop_agent_core::client::ConnectError>
+pub mod droidtop_agent_core::confirm
+pub struct droidtop_agent_core::confirm::Comparing
+pub droidtop_agent_core::confirm::Comparing::code: alloc::string::String
+pub droidtop_agent_core::confirm::Comparing::other: windowcast_identity::PeerId
+impl droidtop_agent_core::confirm::Comparing
+pub fn droidtop_agent_core::confirm::Comparing::finish<S: alloc::io::read::Read + core::io::write::Write>(self, &mut S, &droidtop_agent_core::keys::DeviceKey, &str, droidtop_agent_core::pairing::Kind, bool) -> droidtop_agent_core::error::Result<droidtop_agent_core::pairing::Paired>
+pub fn droidtop_agent_core::confirm::client_start<S: alloc::io::read::Read + core::io::write::Write>(&mut S, &droidtop_agent_core::keys::DeviceKey) -> droidtop_agent_core::error::Result<droidtop_agent_core::confirm::Comparing>
+pub fn droidtop_agent_core::confirm::code(&windowcast_identity::PeerId, &windowcast_identity::PeerId, &[u8; 32], &[u8; 32]) -> alloc::string::String
+pub fn droidtop_agent_core::confirm::host_start<S: alloc::io::read::Read + core::io::write::Write>(&mut S, &droidtop_agent_core::keys::DeviceKey) -> droidtop_agent_core::error::Result<droidtop_agent_core::confirm::Comparing>
+pub mod droidtop_agent_core::context
+pub enum droidtop_agent_core::context::Direction
+pub droidtop_agent_core::context::Direction::Both
+pub droidtop_agent_core::context::Direction::ToComputer
+pub droidtop_agent_core::context::Direction::ToDevice
+impl core::clone::Clone for droidtop_agent_core::context::Direction
+pub fn droidtop_agent_core::context::Direction::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::context::Direction
+impl core::cmp::PartialEq for droidtop_agent_core::context::Direction
+pub fn droidtop_agent_core::context::Direction::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::context::Direction
+pub fn droidtop_agent_core::context::Direction::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for droidtop_agent_core::context::Direction
+impl core::marker::StructuralPartialEq for droidtop_agent_core::context::Direction
+impl serde_core::ser::Serialize for droidtop_agent_core::context::Direction
+pub fn droidtop_agent_core::context::Direction::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::context::Direction
+pub fn droidtop_agent_core::context::Direction::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub enum droidtop_agent_core::context::RecordChange
+pub droidtop_agent_core::context::RecordChange::Remove
+pub droidtop_agent_core::context::RecordChange::Remove::key: alloc::string::String
+pub droidtop_agent_core::context::RecordChange::Upsert
+pub droidtop_agent_core::context::RecordChange::Upsert::fields: droidtop_agent_core::context::Record
+pub droidtop_agent_core::context::RecordChange::Upsert::key: alloc::string::String
+impl core::clone::Clone for droidtop_agent_core::context::RecordChange
+pub fn droidtop_agent_core::context::RecordChange::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::context::RecordChange
+pub fn droidtop_agent_core::context::RecordChange::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::context::RecordChange
+pub fn droidtop_agent_core::context::RecordChange::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::context::RecordChange
+impl serde_core::ser::Serialize for droidtop_agent_core::context::RecordChange
+pub fn droidtop_agent_core::context::RecordChange::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::context::RecordChange
+pub fn droidtop_agent_core::context::RecordChange::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub enum droidtop_agent_core::context::Rule
+pub droidtop_agent_core::context::Rule::Ask
+pub droidtop_agent_core::context::Rule::Computer
+pub droidtop_agent_core::context::Rule::Device
+impl core::clone::Clone for droidtop_agent_core::context::Rule
+pub fn droidtop_agent_core::context::Rule::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::context::Rule
+impl core::cmp::PartialEq for droidtop_agent_core::context::Rule
+pub fn droidtop_agent_core::context::Rule::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::context::Rule
+pub fn droidtop_agent_core::context::Rule::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for droidtop_agent_core::context::Rule
+impl core::marker::StructuralPartialEq for droidtop_agent_core::context::Rule
+impl serde_core::ser::Serialize for droidtop_agent_core::context::Rule
+pub fn droidtop_agent_core::context::Rule::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::context::Rule
+pub fn droidtop_agent_core::context::Rule::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::context::AdapterOffer
+pub droidtop_agent_core::context::AdapterOffer::label: alloc::string::String
+pub droidtop_agent_core::context::AdapterOffer::plugin: alloc::string::String
+pub droidtop_agent_core::context::AdapterOffer::programs: alloc::collections::btree::map::BTreeMap<alloc::string::String, droidtop_agent_core::context::AdapterProgram>
+impl droidtop_agent_core::context::AdapterOffer
+pub fn droidtop_agent_core::context::AdapterOffer::for_this_system(&self) -> core::option::Option<&droidtop_agent_core::context::AdapterProgram>
+pub fn droidtop_agent_core::context::AdapterOffer::system() -> alloc::string::String
+impl core::clone::Clone for droidtop_agent_core::context::AdapterOffer
+pub fn droidtop_agent_core::context::AdapterOffer::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::context::AdapterOffer
+impl core::cmp::PartialEq for droidtop_agent_core::context::AdapterOffer
+pub fn droidtop_agent_core::context::AdapterOffer::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::context::AdapterOffer
+pub fn droidtop_agent_core::context::AdapterOffer::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::context::AdapterOffer
+impl serde_core::ser::Serialize for droidtop_agent_core::context::AdapterOffer
+pub fn droidtop_agent_core::context::AdapterOffer::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::context::AdapterOffer
+pub fn droidtop_agent_core::context::AdapterOffer::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::context::AdapterProgram
+pub droidtop_agent_core::context::AdapterProgram::sha256: alloc::string::String
+pub droidtop_agent_core::context::AdapterProgram::url: alloc::string::String
+impl core::clone::Clone for droidtop_agent_core::context::AdapterProgram
+pub fn droidtop_agent_core::context::AdapterProgram::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::context::AdapterProgram
+impl core::cmp::PartialEq for droidtop_agent_core::context::AdapterProgram
+pub fn droidtop_agent_core::context::AdapterProgram::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::context::AdapterProgram
+pub fn droidtop_agent_core::context::AdapterProgram::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::context::AdapterProgram
+impl serde_core::ser::Serialize for droidtop_agent_core::context::AdapterProgram
+pub fn droidtop_agent_core::context::AdapterProgram::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::context::AdapterProgram
+pub fn droidtop_agent_core::context::AdapterProgram::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::context::ContextDecl
+pub droidtop_agent_core::context::ContextDecl::fields: alloc::vec::Vec<droidtop_agent_core::context::FieldDecl>
+pub droidtop_agent_core::context::ContextDecl::id: alloc::string::String
+pub droidtop_agent_core::context::ContextDecl::presence: droidtop_agent_core::context::Direction
+impl core::clone::Clone for droidtop_agent_core::context::ContextDecl
+pub fn droidtop_agent_core::context::ContextDecl::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::context::ContextDecl
+impl core::cmp::PartialEq for droidtop_agent_core::context::ContextDecl
+pub fn droidtop_agent_core::context::ContextDecl::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::context::ContextDecl
+pub fn droidtop_agent_core::context::ContextDecl::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::context::ContextDecl
+impl serde_core::ser::Serialize for droidtop_agent_core::context::ContextDecl
+pub fn droidtop_agent_core::context::ContextDecl::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::context::ContextDecl
+pub fn droidtop_agent_core::context::ContextDecl::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::context::FieldConflict
+pub droidtop_agent_core::context::FieldConflict::computer: core::option::Option<serde_json::value::Value>
+pub droidtop_agent_core::context::FieldConflict::device: core::option::Option<serde_json::value::Value>
+pub droidtop_agent_core::context::FieldConflict::field: alloc::string::String
+pub droidtop_agent_core::context::FieldConflict::key: alloc::string::String
+impl core::clone::Clone for droidtop_agent_core::context::FieldConflict
+pub fn droidtop_agent_core::context::FieldConflict::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::context::FieldConflict
+pub fn droidtop_agent_core::context::FieldConflict::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::context::FieldConflict
+pub fn droidtop_agent_core::context::FieldConflict::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::context::FieldConflict
+impl serde_core::ser::Serialize for droidtop_agent_core::context::FieldConflict
+pub fn droidtop_agent_core::context::FieldConflict::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::context::FieldConflict
+pub fn droidtop_agent_core::context::FieldConflict::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::context::FieldDecl
+pub droidtop_agent_core::context::FieldDecl::direction: droidtop_agent_core::context::Direction
+pub droidtop_agent_core::context::FieldDecl::name: alloc::string::String
+pub droidtop_agent_core::context::FieldDecl::rule: droidtop_agent_core::context::Rule
+impl core::clone::Clone for droidtop_agent_core::context::FieldDecl
+pub fn droidtop_agent_core::context::FieldDecl::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::context::FieldDecl
+impl core::cmp::PartialEq for droidtop_agent_core::context::FieldDecl
+pub fn droidtop_agent_core::context::FieldDecl::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::context::FieldDecl
+pub fn droidtop_agent_core::context::FieldDecl::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::context::FieldDecl
+impl serde_core::ser::Serialize for droidtop_agent_core::context::FieldDecl
+pub fn droidtop_agent_core::context::FieldDecl::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::context::FieldDecl
+pub fn droidtop_agent_core::context::FieldDecl::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::context::Merge
+pub droidtop_agent_core::context::Merge::baseline: droidtop_agent_core::context::Records
+pub droidtop_agent_core::context::Merge::conflicts: alloc::vec::Vec<droidtop_agent_core::context::FieldConflict>
+pub droidtop_agent_core::context::Merge::device: droidtop_agent_core::context::Records
+pub droidtop_agent_core::context::Merge::to_computer: alloc::vec::Vec<droidtop_agent_core::context::RecordChange>
+impl core::clone::Clone for droidtop_agent_core::context::Merge
+pub fn droidtop_agent_core::context::Merge::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::context::Merge
+pub fn droidtop_agent_core::context::Merge::eq(&self, &Self) -> bool
+impl core::default::Default for droidtop_agent_core::context::Merge
+pub fn droidtop_agent_core::context::Merge::default() -> Self
+impl core::fmt::Debug for droidtop_agent_core::context::Merge
+pub fn droidtop_agent_core::context::Merge::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::context::Merge
+impl serde_core::ser::Serialize for droidtop_agent_core::context::Merge
+pub fn droidtop_agent_core::context::Merge::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::context::Merge
+pub fn droidtop_agent_core::context::Merge::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub fn droidtop_agent_core::context::apply(&droidtop_agent_core::context::Records, &[droidtop_agent_core::context::RecordChange]) -> droidtop_agent_core::context::Records
+pub fn droidtop_agent_core::context::baseline_when_deferred(&droidtop_agent_core::context::Merge, &droidtop_agent_core::context::Records) -> droidtop_agent_core::context::Records
+pub fn droidtop_agent_core::context::merge(&droidtop_agent_core::context::ContextDecl, &droidtop_agent_core::context::Records, &droidtop_agent_core::context::Records, &droidtop_agent_core::context::Records) -> droidtop_agent_core::context::Merge
+pub type droidtop_agent_core::context::Record = alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::value::Value>
+pub type droidtop_agent_core::context::Records = alloc::collections::btree::map::BTreeMap<alloc::string::String, droidtop_agent_core::context::Record>
+pub mod droidtop_agent_core::copy
+pub struct droidtop_agent_core::copy::Copy
+pub droidtop_agent_core::copy::Copy::files: alloc::vec::Vec<droidtop_agent_core::copy::CopyFile>
+pub droidtop_agent_core::copy::Copy::generation: u64
+pub droidtop_agent_core::copy::Copy::records: droidtop_agent_core::context::Records
+impl core::clone::Clone for droidtop_agent_core::copy::Copy
+pub fn droidtop_agent_core::copy::Copy::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::copy::Copy
+pub fn droidtop_agent_core::copy::Copy::eq(&self, &Self) -> bool
+impl core::default::Default for droidtop_agent_core::copy::Copy
+pub fn droidtop_agent_core::copy::Copy::default() -> Self
+impl core::fmt::Debug for droidtop_agent_core::copy::Copy
+pub fn droidtop_agent_core::copy::Copy::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::copy::Copy
+impl serde_core::ser::Serialize for droidtop_agent_core::copy::Copy
+pub fn droidtop_agent_core::copy::Copy::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::copy::Copy
+pub fn droidtop_agent_core::copy::Copy::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::copy::CopyFile
+pub droidtop_agent_core::copy::CopyFile::name: alloc::string::String
+pub droidtop_agent_core::copy::CopyFile::sha256: alloc::string::String
+pub droidtop_agent_core::copy::CopyFile::size: u64
+impl core::clone::Clone for droidtop_agent_core::copy::CopyFile
+pub fn droidtop_agent_core::copy::CopyFile::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::copy::CopyFile
+impl core::cmp::PartialEq for droidtop_agent_core::copy::CopyFile
+pub fn droidtop_agent_core::copy::CopyFile::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::copy::CopyFile
+pub fn droidtop_agent_core::copy::CopyFile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::copy::CopyFile
+impl serde_core::ser::Serialize for droidtop_agent_core::copy::CopyFile
+pub fn droidtop_agent_core::copy::CopyFile::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::copy::CopyFile
+pub fn droidtop_agent_core::copy::CopyFile::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::copy::CopyStore
+impl droidtop_agent_core::copy::CopyStore
+pub fn droidtop_agent_core::copy::CopyStore::current(&self) -> droidtop_agent_core::error::Result<droidtop_agent_core::copy::Copy>
+pub fn droidtop_agent_core::copy::CopyStore::open(&std::path::Path, &str) -> droidtop_agent_core::error::Result<Self>
+pub fn droidtop_agent_core::copy::CopyStore::publish(&self, droidtop_agent_core::context::Records, alloc::vec::Vec<droidtop_agent_core::copy::CopyFile>) -> droidtop_agent_core::error::Result<u64>
+pub fn droidtop_agent_core::copy::CopyStore::replace(&self, u64, droidtop_agent_core::context::Records, alloc::vec::Vec<droidtop_agent_core::copy::CopyFile>) -> droidtop_agent_core::error::Result<u64>
+pub const droidtop_agent_core::copy::STALE: &str
+pub fn droidtop_agent_core::copy::valid_context(&str) -> bool
+pub mod droidtop_agent_core::discovery
+pub struct droidtop_agent_core::discovery::Announce
+pub droidtop_agent_core::discovery::Announce::id: alloc::string::String
+pub droidtop_agent_core::discovery::Announce::name: alloc::string::String
+pub droidtop_agent_core::discovery::Announce::port: u16
+pub droidtop_agent_core::discovery::Announce::sig: alloc::string::String
+impl core::clone::Clone for droidtop_agent_core::discovery::Announce
+pub fn droidtop_agent_core::discovery::Announce::clone(&self) -> Self
+impl core::fmt::Debug for droidtop_agent_core::discovery::Announce
+pub fn droidtop_agent_core::discovery::Announce::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for droidtop_agent_core::discovery::Announce
+pub fn droidtop_agent_core::discovery::Announce::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::discovery::Announce
+pub fn droidtop_agent_core::discovery::Announce::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::discovery::Found
+pub droidtop_agent_core::discovery::Found::addr: core::net::socket_addr::SocketAddr
+pub droidtop_agent_core::discovery::Found::name: alloc::string::String
+pub droidtop_agent_core::discovery::Found::peer: windowcast_identity::PeerId
+impl core::clone::Clone for droidtop_agent_core::discovery::Found
+pub fn droidtop_agent_core::discovery::Found::clone(&self) -> Self
+impl core::fmt::Debug for droidtop_agent_core::discovery::Found
+pub fn droidtop_agent_core::discovery::Found::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct droidtop_agent_core::discovery::Offer
+pub droidtop_agent_core::discovery::Offer::id: alloc::string::String
+pub droidtop_agent_core::discovery::Offer::name: alloc::string::String
+pub droidtop_agent_core::discovery::Offer::port: u16
+pub droidtop_agent_core::discovery::Offer::program: alloc::string::String
+impl core::clone::Clone for droidtop_agent_core::discovery::Offer
+pub fn droidtop_agent_core::discovery::Offer::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::discovery::Offer
+impl core::cmp::PartialEq for droidtop_agent_core::discovery::Offer
+pub fn droidtop_agent_core::discovery::Offer::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::discovery::Offer
+pub fn droidtop_agent_core::discovery::Offer::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::discovery::Offer
+impl serde_core::ser::Serialize for droidtop_agent_core::discovery::Offer
+pub fn droidtop_agent_core::discovery::Offer::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::discovery::Offer
+pub fn droidtop_agent_core::discovery::Offer::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::discovery::OfferLease
+impl droidtop_agent_core::discovery::OfferLease
+pub fn droidtop_agent_core::discovery::OfferLease::withdraw(&self) -> bool
+impl core::ops::drop::Drop for droidtop_agent_core::discovery::OfferLease
+pub fn droidtop_agent_core::discovery::OfferLease::drop(&mut self)
+pub fn droidtop_agent_core::discovery::answer_agent_queries(&std::net::udp::UdpSocket, &droidtop_agent_core::keys::DeviceKey, &str, u16, impl core::ops::function::Fn(&windowcast_identity::PeerId) -> bool, &core::sync::atomic::AtomicBool) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::discovery::answer_offers(&std::net::udp::UdpSocket, &core::sync::atomic::AtomicBool) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::discovery::answer_pairing(&std::net::udp::UdpSocket, &droidtop_agent_core::discovery::Announce, &core::sync::atomic::AtomicBool) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::discovery::find_agents(&windowcast_identity::PeerId, &[windowcast_identity::PeerId], core::time::Duration) -> core::io::error::Result<alloc::vec::Vec<droidtop_agent_core::discovery::Found>>
+pub fn droidtop_agent_core::discovery::find_computers(core::time::Duration) -> core::io::error::Result<alloc::vec::Vec<(droidtop_agent_core::discovery::Offer, core::net::socket_addr::SocketAddr)>>
+pub fn droidtop_agent_core::discovery::find_pairing(core::time::Duration) -> core::io::error::Result<alloc::vec::Vec<(droidtop_agent_core::discovery::Announce, core::net::socket_addr::SocketAddr)>>
+pub fn droidtop_agent_core::discovery::offer(core::option::Option<droidtop_agent_core::discovery::Offer>)
+pub fn droidtop_agent_core::discovery::offer_lease(droidtop_agent_core::discovery::Offer) -> droidtop_agent_core::discovery::OfferLease
+pub mod droidtop_agent_core::error
+pub enum droidtop_agent_core::error::Error
+pub droidtop_agent_core::error::Error::BadKey
+pub droidtop_agent_core::error::Error::Io(core::io::error::Error)
+pub droidtop_agent_core::error::Error::Json(serde_json::error::Error)
+pub droidtop_agent_core::error::Error::NotPaired
+pub droidtop_agent_core::error::Error::Pairing(alloc::string::String)
+pub droidtop_agent_core::error::Error::Protocol(alloc::string::String)
+pub droidtop_agent_core::error::Error::Remote(alloc::string::String)
+pub droidtop_agent_core::error::Error::Tls(alloc::string::String)
+impl core::convert::From<core::io::error::Error> for droidtop_agent_core::error::Error
+pub fn droidtop_agent_core::error::Error::from(core::io::error::Error) -> Self
+impl core::convert::From<droidtop_agent_core::error::Error> for droidtop_agent_core::client::ConnectError
+pub fn droidtop_agent_core::client::ConnectError::from(droidtop_agent_core::error::Error) -> Self
+impl core::convert::From<rustls::error::Error> for droidtop_agent_core::error::Error
+pub fn droidtop_agent_core::error::Error::from(rustls::error::Error) -> Self
+impl core::convert::From<serde_json::error::Error> for droidtop_agent_core::error::Error
+pub fn droidtop_agent_core::error::Error::from(serde_json::error::Error) -> Self
+impl core::error::Error for droidtop_agent_core::error::Error
+pub fn droidtop_agent_core::error::Error::source(&self) -> core::option::Option<&(dyn core::error::Error + 'static)>
+impl core::fmt::Debug for droidtop_agent_core::error::Error
+pub fn droidtop_agent_core::error::Error::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for droidtop_agent_core::error::Error
+pub fn droidtop_agent_core::error::Error::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub type droidtop_agent_core::error::Result<T> = core::result::Result<T, droidtop_agent_core::error::Error>
+pub mod droidtop_agent_core::exec_gate
+pub fn droidtop_agent_core::exec_gate::output(&mut std::process::Command) -> core::io::error::Result<std::process::Output>
+pub fn droidtop_agent_core::exec_gate::spawn(&mut std::process::Command) -> core::io::error::Result<std::process::Child>
+pub fn droidtop_agent_core::exec_gate::status(&mut std::process::Command) -> core::io::error::Result<std::process::ExitStatus>
+pub fn droidtop_agent_core::exec_gate::write_program(&std::path::Path, &[u8]) -> core::io::error::Result<()>
+pub mod droidtop_agent_core::frame
+pub const droidtop_agent_core::frame::MAX_PLAIN_FRAME: usize
+pub fn droidtop_agent_core::frame::read_frame(&mut impl alloc::io::read::Read, usize) -> core::io::error::Result<alloc::vec::Vec<u8>>
+pub fn droidtop_agent_core::frame::write_frame(&mut impl core::io::write::Write, &[u8]) -> core::io::error::Result<()>
+pub mod droidtop_agent_core::gamecopy
+pub struct droidtop_agent_core::gamecopy::Copied
+pub droidtop_agent_core::gamecopy::Copied::bytes: u64
+pub droidtop_agent_core::gamecopy::Copied::files: usize
+pub droidtop_agent_core::gamecopy::Copied::folder: std::path::PathBuf
+impl core::clone::Clone for droidtop_agent_core::gamecopy::Copied
+pub fn droidtop_agent_core::gamecopy::Copied::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::gamecopy::Copied
+impl core::cmp::PartialEq for droidtop_agent_core::gamecopy::Copied
+pub fn droidtop_agent_core::gamecopy::Copied::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::gamecopy::Copied
+pub fn droidtop_agent_core::gamecopy::Copied::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::gamecopy::Copied
+impl serde_core::ser::Serialize for droidtop_agent_core::gamecopy::Copied
+pub fn droidtop_agent_core::gamecopy::Copied::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::gamecopy::Copied
+pub fn droidtop_agent_core::gamecopy::Copied::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::gamecopy::GameFile
+pub droidtop_agent_core::gamecopy::GameFile::mtime_ms: i64
+pub droidtop_agent_core::gamecopy::GameFile::path: alloc::string::String
+pub droidtop_agent_core::gamecopy::GameFile::size: u64
+impl core::clone::Clone for droidtop_agent_core::gamecopy::GameFile
+pub fn droidtop_agent_core::gamecopy::GameFile::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::gamecopy::GameFile
+impl core::cmp::PartialEq for droidtop_agent_core::gamecopy::GameFile
+pub fn droidtop_agent_core::gamecopy::GameFile::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::gamecopy::GameFile
+pub fn droidtop_agent_core::gamecopy::GameFile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::gamecopy::GameFile
+impl serde_core::ser::Serialize for droidtop_agent_core::gamecopy::GameFile
+pub fn droidtop_agent_core::gamecopy::GameFile::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::gamecopy::GameFile
+pub fn droidtop_agent_core::gamecopy::GameFile::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::gamecopy::GameFolder
+pub droidtop_agent_core::gamecopy::GameFolder::files: alloc::vec::Vec<droidtop_agent_core::gamecopy::GameFile>
+pub droidtop_agent_core::gamecopy::GameFolder::name: alloc::string::String
+pub droidtop_agent_core::gamecopy::GameFolder::version: core::option::Option<alloc::string::String>
+impl droidtop_agent_core::gamecopy::GameFolder
+pub fn droidtop_agent_core::gamecopy::GameFolder::bytes(&self) -> u64
+impl core::clone::Clone for droidtop_agent_core::gamecopy::GameFolder
+pub fn droidtop_agent_core::gamecopy::GameFolder::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::gamecopy::GameFolder
+impl core::cmp::PartialEq for droidtop_agent_core::gamecopy::GameFolder
+pub fn droidtop_agent_core::gamecopy::GameFolder::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::gamecopy::GameFolder
+pub fn droidtop_agent_core::gamecopy::GameFolder::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::gamecopy::GameFolder
+impl serde_core::ser::Serialize for droidtop_agent_core::gamecopy::GameFolder
+pub fn droidtop_agent_core::gamecopy::GameFolder::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::gamecopy::GameFolder
+pub fn droidtop_agent_core::gamecopy::GameFolder::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::gamecopy::Incoming
+pub droidtop_agent_core::gamecopy::Incoming::folder: droidtop_agent_core::gamecopy::GameFolder
+pub droidtop_agent_core::gamecopy::Incoming::part: std::path::PathBuf
+pub droidtop_agent_core::gamecopy::Incoming::target: std::path::PathBuf
+impl droidtop_agent_core::gamecopy::Incoming
+pub fn droidtop_agent_core::gamecopy::Incoming::finish(self) -> droidtop_agent_core::error::Result<std::path::PathBuf>
+pub fn droidtop_agent_core::gamecopy::Incoming::receive<S: alloc::io::read::Read + core::io::write::Write>(&self, &mut droidtop_agent_core::channel::Channel<S>, &str) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::gamecopy::Incoming::start(&std::path::Path, droidtop_agent_core::gamecopy::GameFolder) -> droidtop_agent_core::error::Result<(droidtop_agent_core::gamecopy::Incoming, alloc::vec::Vec<u64>)>
+pub const droidtop_agent_core::gamecopy::PART: &str
+pub trait droidtop_agent_core::gamecopy::Progress
+pub fn droidtop_agent_core::gamecopy::Progress::progress(&mut self, u64, u64)
+impl<F: core::ops::function::FnMut(u64, u64)> droidtop_agent_core::gamecopy::Progress for F
+pub fn F::progress(&mut self, u64, u64)
+pub fn droidtop_agent_core::gamecopy::describe(&std::path::Path, core::option::Option<alloc::string::String>) -> droidtop_agent_core::error::Result<droidtop_agent_core::gamecopy::GameFolder>
+pub fn droidtop_agent_core::gamecopy::pull<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::proto::GameRef, &std::path::Path, &str, &mut dyn droidtop_agent_core::gamecopy::Progress) -> droidtop_agent_core::error::Result<droidtop_agent_core::gamecopy::Copied>
+pub fn droidtop_agent_core::gamecopy::push<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::proto::GameRef, &std::path::Path, &str, core::option::Option<alloc::string::String>, &mut dyn droidtop_agent_core::gamecopy::Progress) -> droidtop_agent_core::error::Result<droidtop_agent_core::gamecopy::Copied>
+pub fn droidtop_agent_core::gamecopy::safe_folder_name(&str) -> bool
+pub fn droidtop_agent_core::gamecopy::safe_relative(&str) -> bool
+pub fn droidtop_agent_core::gamecopy::send_file<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &std::path::Path, &str, u64) -> droidtop_agent_core::error::Result<()>
+pub mod droidtop_agent_core::hex
+pub fn droidtop_agent_core::hex::decode(&str) -> core::option::Option<alloc::vec::Vec<u8>>
+pub fn droidtop_agent_core::hex::encode(&[u8]) -> alloc::string::String
+pub mod droidtop_agent_core::keys
+pub use droidtop_agent_core::keys::PeerId
+pub struct droidtop_agent_core::keys::DeviceKey
+impl droidtop_agent_core::keys::DeviceKey
+pub fn droidtop_agent_core::keys::DeviceKey::from_identity(&windowcast_identity::Identity) -> Self
+pub fn droidtop_agent_core::keys::DeviceKey::from_seed(&[u8]) -> droidtop_agent_core::error::Result<Self>
+pub fn droidtop_agent_core::keys::DeviceKey::generate() -> Self
+pub fn droidtop_agent_core::keys::DeviceKey::peer_id(&self) -> windowcast_identity::PeerId
+pub fn droidtop_agent_core::keys::DeviceKey::seed(&self) -> [u8; 32]
+pub fn droidtop_agent_core::keys::DeviceKey::shared_secret(&self, &windowcast_identity::PeerId) -> droidtop_agent_core::error::Result<[u8; 32]>
+pub fn droidtop_agent_core::keys::DeviceKey::sign(&self, &[u8]) -> [u8; 64]
+pub fn droidtop_agent_core::keys::DeviceKey::x25519_public(&self) -> [u8; 32]
+pub fn droidtop_agent_core::keys::DeviceKey::x25519_secret(&self) -> [u8; 32]
+pub fn droidtop_agent_core::keys::short(&windowcast_identity::PeerId) -> alloc::string::String
+pub fn droidtop_agent_core::keys::verify(&windowcast_identity::PeerId, &[u8], &[u8]) -> bool
+pub fn droidtop_agent_core::keys::x25519_public_of(&windowcast_identity::PeerId) -> droidtop_agent_core::error::Result<[u8; 32]>
+pub mod droidtop_agent_core::library
+pub enum droidtop_agent_core::library::Change
+pub droidtop_agent_core::library::Change::Install
+pub droidtop_agent_core::library::Change::Install::at: droidtop_agent_core::library::Hlc
+pub droidtop_agent_core::library::Change::Install::device: alloc::string::String
+pub droidtop_agent_core::library::Change::Install::device_name: alloc::string::String
+pub droidtop_agent_core::library::Change::Install::game: alloc::string::String
+pub droidtop_agent_core::library::Change::Install::install: droidtop_agent_core::library::Install
+pub droidtop_agent_core::library::Change::Install::platform: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::library::Change::Install::title: alloc::string::String
+pub droidtop_agent_core::library::Change::Link
+pub droidtop_agent_core::library::Change::Link::at: droidtop_agent_core::library::Hlc
+pub droidtop_agent_core::library::Change::Link::game: alloc::string::String
+pub droidtop_agent_core::library::Change::Link::into: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::library::Change::Mark
+pub droidtop_agent_core::library::Change::Mark::at: droidtop_agent_core::library::Hlc
+pub droidtop_agent_core::library::Change::Mark::field: alloc::string::String
+pub droidtop_agent_core::library::Change::Mark::game: alloc::string::String
+pub droidtop_agent_core::library::Change::Mark::value: serde_json::value::Value
+impl droidtop_agent_core::library::Change
+pub fn droidtop_agent_core::library::Change::readable_without_links(&self) -> bool
+impl core::clone::Clone for droidtop_agent_core::library::Change
+pub fn droidtop_agent_core::library::Change::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::library::Change
+pub fn droidtop_agent_core::library::Change::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::library::Change
+pub fn droidtop_agent_core::library::Change::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::library::Change
+impl serde_core::ser::Serialize for droidtop_agent_core::library::Change
+pub fn droidtop_agent_core::library::Change::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::library::Change
+pub fn droidtop_agent_core::library::Change::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::library::Cursor
+pub droidtop_agent_core::library::Cursor::pulled: u64
+pub droidtop_agent_core::library::Cursor::pushed: u64
+impl core::clone::Clone for droidtop_agent_core::library::Cursor
+pub fn droidtop_agent_core::library::Cursor::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::library::Cursor
+impl core::cmp::PartialEq for droidtop_agent_core::library::Cursor
+pub fn droidtop_agent_core::library::Cursor::eq(&self, &Self) -> bool
+impl core::default::Default for droidtop_agent_core::library::Cursor
+pub fn droidtop_agent_core::library::Cursor::default() -> Self
+impl core::fmt::Debug for droidtop_agent_core::library::Cursor
+pub fn droidtop_agent_core::library::Cursor::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for droidtop_agent_core::library::Cursor
+impl core::marker::StructuralPartialEq for droidtop_agent_core::library::Cursor
+impl serde_core::ser::Serialize for droidtop_agent_core::library::Cursor
+pub fn droidtop_agent_core::library::Cursor::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::library::Cursor
+pub fn droidtop_agent_core::library::Cursor::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::library::DeviceInstall
+pub droidtop_agent_core::library::DeviceInstall::at: droidtop_agent_core::library::Hlc
+pub droidtop_agent_core::library::DeviceInstall::device_name: alloc::string::String
+pub droidtop_agent_core::library::DeviceInstall::install: droidtop_agent_core::library::Install
+impl core::clone::Clone for droidtop_agent_core::library::DeviceInstall
+pub fn droidtop_agent_core::library::DeviceInstall::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::library::DeviceInstall
+pub fn droidtop_agent_core::library::DeviceInstall::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::library::DeviceInstall
+pub fn droidtop_agent_core::library::DeviceInstall::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::library::DeviceInstall
+impl serde_core::ser::Serialize for droidtop_agent_core::library::DeviceInstall
+pub fn droidtop_agent_core::library::DeviceInstall::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::library::DeviceInstall
+pub fn droidtop_agent_core::library::DeviceInstall::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::library::GameRecord
+pub droidtop_agent_core::library::GameRecord::installs: alloc::collections::btree::map::BTreeMap<alloc::string::String, droidtop_agent_core::library::DeviceInstall>
+pub droidtop_agent_core::library::GameRecord::link: core::option::Option<droidtop_agent_core::library::LinkValue>
+pub droidtop_agent_core::library::GameRecord::marks: alloc::collections::btree::map::BTreeMap<alloc::string::String, droidtop_agent_core::library::MarkValue>
+pub droidtop_agent_core::library::GameRecord::platform: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::library::GameRecord::title: alloc::string::String
+pub droidtop_agent_core::library::GameRecord::versions: alloc::vec::Vec<droidtop_agent_core::library::VersionSeen>
+impl droidtop_agent_core::library::GameRecord
+pub fn droidtop_agent_core::library::GameRecord::last_played_ms(&self) -> i64
+pub fn droidtop_agent_core::library::GameRecord::play_seconds(&self) -> u64
+impl core::clone::Clone for droidtop_agent_core::library::GameRecord
+pub fn droidtop_agent_core::library::GameRecord::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::library::GameRecord
+pub fn droidtop_agent_core::library::GameRecord::eq(&self, &Self) -> bool
+impl core::default::Default for droidtop_agent_core::library::GameRecord
+pub fn droidtop_agent_core::library::GameRecord::default() -> Self
+impl core::fmt::Debug for droidtop_agent_core::library::GameRecord
+pub fn droidtop_agent_core::library::GameRecord::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::library::GameRecord
+impl serde_core::ser::Serialize for droidtop_agent_core::library::GameRecord
+pub fn droidtop_agent_core::library::GameRecord::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::library::GameRecord
+pub fn droidtop_agent_core::library::GameRecord::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::library::Hlc
+pub droidtop_agent_core::library::Hlc::dev: u64
+pub droidtop_agent_core::library::Hlc::ms: i64
+pub droidtop_agent_core::library::Hlc::n: u32
+impl core::clone::Clone for droidtop_agent_core::library::Hlc
+pub fn droidtop_agent_core::library::Hlc::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::library::Hlc
+impl core::cmp::Ord for droidtop_agent_core::library::Hlc
+pub fn droidtop_agent_core::library::Hlc::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for droidtop_agent_core::library::Hlc
+pub fn droidtop_agent_core::library::Hlc::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for droidtop_agent_core::library::Hlc
+pub fn droidtop_agent_core::library::Hlc::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for droidtop_agent_core::library::Hlc
+pub fn droidtop_agent_core::library::Hlc::default() -> Self
+impl core::fmt::Debug for droidtop_agent_core::library::Hlc
+pub fn droidtop_agent_core::library::Hlc::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for droidtop_agent_core::library::Hlc
+pub fn droidtop_agent_core::library::Hlc::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for droidtop_agent_core::library::Hlc
+impl core::marker::StructuralPartialEq for droidtop_agent_core::library::Hlc
+impl serde_core::ser::Serialize for droidtop_agent_core::library::Hlc
+pub fn droidtop_agent_core::library::Hlc::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::library::Hlc
+pub fn droidtop_agent_core::library::Hlc::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::library::Install
+pub droidtop_agent_core::library::Install::installed: bool
+pub droidtop_agent_core::library::Install::last_played_ms: i64
+pub droidtop_agent_core::library::Install::launcher: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::library::Install::path: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::library::Install::play_seconds: u64
+pub droidtop_agent_core::library::Install::size: u64
+pub droidtop_agent_core::library::Install::version: core::option::Option<alloc::string::String>
+impl core::clone::Clone for droidtop_agent_core::library::Install
+pub fn droidtop_agent_core::library::Install::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::library::Install
+pub fn droidtop_agent_core::library::Install::eq(&self, &Self) -> bool
+impl core::default::Default for droidtop_agent_core::library::Install
+pub fn droidtop_agent_core::library::Install::default() -> Self
+impl core::fmt::Debug for droidtop_agent_core::library::Install
+pub fn droidtop_agent_core::library::Install::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::library::Install
+impl serde_core::ser::Serialize for droidtop_agent_core::library::Install
+pub fn droidtop_agent_core::library::Install::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::library::Install
+pub fn droidtop_agent_core::library::Install::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::library::Library
+pub droidtop_agent_core::library::Library::cursors: alloc::collections::btree::map::BTreeMap<alloc::string::String, droidtop_agent_core::library::Cursor>
+pub droidtop_agent_core::library::Library::games: alloc::collections::btree::map::BTreeMap<alloc::string::String, droidtop_agent_core::library::GameRecord>
+impl droidtop_agent_core::library::Library
+pub fn droidtop_agent_core::library::Library::apply(&mut self, droidtop_agent_core::library::Change) -> bool
+pub fn droidtop_agent_core::library::Library::canonical(&self, &str) -> alloc::string::String
+pub fn droidtop_agent_core::library::Library::changes_since(&self, u64) -> (alloc::vec::Vec<droidtop_agent_core::library::Change>, u64)
+pub fn droidtop_agent_core::library::Library::link(&mut self, &windowcast_identity::PeerId, &str, core::option::Option<&str>) -> bool
+pub fn droidtop_agent_core::library::Library::load(&std::path::Path) -> core::io::error::Result<droidtop_agent_core::library::Library>
+pub fn droidtop_agent_core::library::Library::mark(&mut self, &windowcast_identity::PeerId, &str, &str, serde_json::value::Value) -> bool
+pub fn droidtop_agent_core::library::Library::marks_to_write(&self, &droidtop_agent_core::library::Marks) -> droidtop_agent_core::library::Marks
+pub fn droidtop_agent_core::library::Library::note_marks(&mut self, &windowcast_identity::PeerId, &droidtop_agent_core::library::Marks) -> usize
+pub fn droidtop_agent_core::library::Library::save(&self, &std::path::Path) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::library::Library::seq(&self) -> u64
+pub fn droidtop_agent_core::library::Library::tick(&mut self, u64) -> droidtop_agent_core::library::Hlc
+pub fn droidtop_agent_core::library::Library::update_device(&mut self, &windowcast_identity::PeerId, &str, alloc::vec::Vec<droidtop_agent_core::library::ScannedGame>) -> usize
+impl core::clone::Clone for droidtop_agent_core::library::Library
+pub fn droidtop_agent_core::library::Library::clone(&self) -> Self
+impl core::default::Default for droidtop_agent_core::library::Library
+pub fn droidtop_agent_core::library::Library::default() -> Self
+impl core::fmt::Debug for droidtop_agent_core::library::Library
+pub fn droidtop_agent_core::library::Library::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for droidtop_agent_core::library::Library
+pub fn droidtop_agent_core::library::Library::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::library::Library
+pub fn droidtop_agent_core::library::Library::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::library::LinkValue
+pub droidtop_agent_core::library::LinkValue::at: droidtop_agent_core::library::Hlc
+pub droidtop_agent_core::library::LinkValue::into: core::option::Option<alloc::string::String>
+impl core::clone::Clone for droidtop_agent_core::library::LinkValue
+pub fn droidtop_agent_core::library::LinkValue::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::library::LinkValue
+pub fn droidtop_agent_core::library::LinkValue::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::library::LinkValue
+pub fn droidtop_agent_core::library::LinkValue::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::library::LinkValue
+impl serde_core::ser::Serialize for droidtop_agent_core::library::LinkValue
+pub fn droidtop_agent_core::library::LinkValue::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::library::LinkValue
+pub fn droidtop_agent_core::library::LinkValue::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::library::MarkValue
+pub droidtop_agent_core::library::MarkValue::at: droidtop_agent_core::library::Hlc
+pub droidtop_agent_core::library::MarkValue::value: serde_json::value::Value
+impl core::clone::Clone for droidtop_agent_core::library::MarkValue
+pub fn droidtop_agent_core::library::MarkValue::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::library::MarkValue
+pub fn droidtop_agent_core::library::MarkValue::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::library::MarkValue
+pub fn droidtop_agent_core::library::MarkValue::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::library::MarkValue
+impl serde_core::ser::Serialize for droidtop_agent_core::library::MarkValue
+pub fn droidtop_agent_core::library::MarkValue::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::library::MarkValue
+pub fn droidtop_agent_core::library::MarkValue::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::library::ScannedGame
+pub droidtop_agent_core::library::ScannedGame::install: droidtop_agent_core::library::Install
+pub droidtop_agent_core::library::ScannedGame::key: alloc::string::String
+pub droidtop_agent_core::library::ScannedGame::platform: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::library::ScannedGame::title: alloc::string::String
+impl core::clone::Clone for droidtop_agent_core::library::ScannedGame
+pub fn droidtop_agent_core::library::ScannedGame::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::library::ScannedGame
+pub fn droidtop_agent_core::library::ScannedGame::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::library::ScannedGame
+pub fn droidtop_agent_core::library::ScannedGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::library::ScannedGame
+impl serde_core::ser::Serialize for droidtop_agent_core::library::ScannedGame
+pub fn droidtop_agent_core::library::ScannedGame::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::library::ScannedGame
+pub fn droidtop_agent_core::library::ScannedGame::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::library::VersionSeen
+pub droidtop_agent_core::library::VersionSeen::device: alloc::string::String
+pub droidtop_agent_core::library::VersionSeen::device_name: alloc::string::String
+pub droidtop_agent_core::library::VersionSeen::ms: i64
+pub droidtop_agent_core::library::VersionSeen::version: alloc::string::String
+impl core::clone::Clone for droidtop_agent_core::library::VersionSeen
+pub fn droidtop_agent_core::library::VersionSeen::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::library::VersionSeen
+pub fn droidtop_agent_core::library::VersionSeen::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::library::VersionSeen
+pub fn droidtop_agent_core::library::VersionSeen::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::library::VersionSeen
+impl serde_core::ser::Serialize for droidtop_agent_core::library::VersionSeen
+pub fn droidtop_agent_core::library::VersionSeen::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::library::VersionSeen
+pub fn droidtop_agent_core::library::VersionSeen::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub const droidtop_agent_core::library::LINK_FEATURE: &str
+pub const droidtop_agent_core::library::VERSION_HISTORY: usize
+pub fn droidtop_agent_core::library::device_tag(&windowcast_identity::PeerId) -> u64
+pub fn droidtop_agent_core::library::now_ms() -> i64
+pub fn droidtop_agent_core::library::title_key(&str) -> alloc::string::String
+pub type droidtop_agent_core::library::Marks = alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::value::Value>>
+pub mod droidtop_agent_core::locked
+pub struct droidtop_agent_core::locked::Keyring
+impl droidtop_agent_core::locked::Keyring
+pub fn droidtop_agent_core::locked::Keyring::export_with_passphrase(&self, secrecy::SecretString) -> droidtop_agent_core::error::Result<alloc::vec::Vec<u8>>
+pub fn droidtop_agent_core::locked::Keyring::from_text(&str) -> droidtop_agent_core::error::Result<droidtop_agent_core::locked::Keyring>
+pub fn droidtop_agent_core::locked::Keyring::generate(&mut self) -> alloc::string::String
+pub fn droidtop_agent_core::locked::Keyring::import(&[u8], core::option::Option<secrecy::SecretString>) -> droidtop_agent_core::error::Result<droidtop_agent_core::locked::Keyring>
+pub fn droidtop_agent_core::locked::Keyring::is_empty(&self) -> bool
+pub fn droidtop_agent_core::locked::Keyring::len(&self) -> usize
+pub fn droidtop_agent_core::locked::Keyring::lock(&self, &[u8]) -> droidtop_agent_core::error::Result<alloc::vec::Vec<u8>>
+pub fn droidtop_agent_core::locked::Keyring::merge(&mut self, &droidtop_agent_core::locked::Keyring) -> usize
+pub fn droidtop_agent_core::locked::Keyring::new() -> droidtop_agent_core::locked::Keyring
+pub fn droidtop_agent_core::locked::Keyring::open(&self, &[u8]) -> droidtop_agent_core::error::Result<alloc::vec::Vec<u8>>
+pub fn droidtop_agent_core::locked::Keyring::public_keys(&self) -> alloc::vec::Vec<alloc::string::String>
+pub fn droidtop_agent_core::locked::Keyring::to_text(&self) -> secrecy::SecretString
+impl core::default::Default for droidtop_agent_core::locked::Keyring
+pub fn droidtop_agent_core::locked::Keyring::default() -> Self
+impl core::fmt::Debug for droidtop_agent_core::locked::Keyring
+pub fn droidtop_agent_core::locked::Keyring::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub const droidtop_agent_core::locked::AGE_MAGIC: &[u8]
+pub fn droidtop_agent_core::locked::is_locked(&[u8]) -> bool
+pub mod droidtop_agent_core::mailbox
+pub enum droidtop_agent_core::mailbox::Envelope
+pub droidtop_agent_core::mailbox::Envelope::Library
+pub droidtop_agent_core::mailbox::Envelope::Library::changes: alloc::vec::Vec<droidtop_agent_core::library::Change>
+pub droidtop_agent_core::mailbox::Envelope::Saves
+pub droidtop_agent_core::mailbox::Envelope::Saves::base: alloc::vec::Vec<droidtop_agent_core::manifest::FileEntry>
+pub droidtop_agent_core::mailbox::Envelope::Saves::files: alloc::vec::Vec<droidtop_agent_core::manifest::FileEntry>
+pub droidtop_agent_core::mailbox::Envelope::Saves::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::mailbox::Envelope::SavesRefused
+pub droidtop_agent_core::mailbox::Envelope::SavesRefused::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::mailbox::Envelope::SavesRefused::reason: alloc::string::String
+impl core::clone::Clone for droidtop_agent_core::mailbox::Envelope
+pub fn droidtop_agent_core::mailbox::Envelope::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::mailbox::Envelope
+pub fn droidtop_agent_core::mailbox::Envelope::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::mailbox::Envelope
+pub fn droidtop_agent_core::mailbox::Envelope::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::mailbox::Envelope
+impl serde_core::ser::Serialize for droidtop_agent_core::mailbox::Envelope
+pub fn droidtop_agent_core::mailbox::Envelope::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::mailbox::Envelope
+pub fn droidtop_agent_core::mailbox::Envelope::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::mailbox::Letter
+pub droidtop_agent_core::mailbox::Letter::from: windowcast_identity::PeerId
+pub droidtop_agent_core::mailbox::Letter::path: std::path::PathBuf
+pub droidtop_agent_core::mailbox::Letter::payload: alloc::vec::Vec<u8>
+pub struct droidtop_agent_core::mailbox::ShareLetter
+pub droidtop_agent_core::mailbox::ShareLetter::from: windowcast_identity::PeerId
+pub droidtop_agent_core::mailbox::ShareLetter::path: alloc::string::String
+pub droidtop_agent_core::mailbox::ShareLetter::payload: alloc::vec::Vec<u8>
+pub fn droidtop_agent_core::mailbox::collect(&std::path::Path, &droidtop_agent_core::keys::DeviceKey, impl core::ops::function::Fn(&windowcast_identity::PeerId) -> bool) -> core::io::error::Result<droidtop_agent_core::mailbox::Collected>
+pub fn droidtop_agent_core::mailbox::collect_via(&dyn droidtop_agent_core::share::Share, &droidtop_agent_core::keys::DeviceKey, impl core::ops::function::Fn(&windowcast_identity::PeerId) -> bool) -> core::io::error::Result<droidtop_agent_core::mailbox::CollectedVia>
+pub fn droidtop_agent_core::mailbox::inbox(&std::path::Path, &windowcast_identity::PeerId) -> std::path::PathBuf
+pub fn droidtop_agent_core::mailbox::inbox_path(&windowcast_identity::PeerId) -> alloc::string::String
+pub fn droidtop_agent_core::mailbox::open(&droidtop_agent_core::keys::DeviceKey, &[u8], impl core::ops::function::Fn(&windowcast_identity::PeerId) -> bool) -> droidtop_agent_core::error::Result<(windowcast_identity::PeerId, alloc::vec::Vec<u8>)>
+pub fn droidtop_agent_core::mailbox::pack(&droidtop_agent_core::mailbox::Envelope, &[alloc::vec::Vec<u8>]) -> droidtop_agent_core::error::Result<alloc::vec::Vec<u8>>
+pub fn droidtop_agent_core::mailbox::post(&std::path::Path, &droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &[u8]) -> droidtop_agent_core::error::Result<std::path::PathBuf>
+pub fn droidtop_agent_core::mailbox::post_via(&dyn droidtop_agent_core::share::Share, &droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &[u8]) -> droidtop_agent_core::error::Result<alloc::string::String>
+pub fn droidtop_agent_core::mailbox::seal(&droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &[u8]) -> droidtop_agent_core::error::Result<alloc::vec::Vec<u8>>
+pub fn droidtop_agent_core::mailbox::unpack(&[u8]) -> droidtop_agent_core::error::Result<(droidtop_agent_core::mailbox::Envelope, &[u8])>
+pub type droidtop_agent_core::mailbox::Collected = (alloc::vec::Vec<droidtop_agent_core::mailbox::Letter>, alloc::vec::Vec<(std::path::PathBuf, alloc::string::String)>)
+pub type droidtop_agent_core::mailbox::CollectedVia = (alloc::vec::Vec<droidtop_agent_core::mailbox::ShareLetter>, alloc::vec::Vec<(alloc::string::String, alloc::string::String)>)
+pub mod droidtop_agent_core::manifest
+pub struct droidtop_agent_core::manifest::FileEntry
+pub droidtop_agent_core::manifest::FileEntry::mtime_ms: i64
+pub droidtop_agent_core::manifest::FileEntry::name: alloc::string::String
+pub droidtop_agent_core::manifest::FileEntry::sha256: alloc::string::String
+pub droidtop_agent_core::manifest::FileEntry::size: u64
+impl core::clone::Clone for droidtop_agent_core::manifest::FileEntry
+pub fn droidtop_agent_core::manifest::FileEntry::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::manifest::FileEntry
+impl core::cmp::PartialEq for droidtop_agent_core::manifest::FileEntry
+pub fn droidtop_agent_core::manifest::FileEntry::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::manifest::FileEntry
+pub fn droidtop_agent_core::manifest::FileEntry::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::manifest::FileEntry
+impl serde_core::ser::Serialize for droidtop_agent_core::manifest::FileEntry
+pub fn droidtop_agent_core::manifest::FileEntry::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::manifest::FileEntry
+pub fn droidtop_agent_core::manifest::FileEntry::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub fn droidtop_agent_core::manifest::build(alloc::vec::Vec<(alloc::string::String, std::path::PathBuf)>, &droidtop_agent_core::manifest::Manifest) -> droidtop_agent_core::manifest::Manifest
+pub fn droidtop_agent_core::manifest::from_entries(alloc::vec::Vec<droidtop_agent_core::manifest::FileEntry>) -> droidtop_agent_core::manifest::Manifest
+pub fn droidtop_agent_core::manifest::hash_file(&std::path::Path) -> core::io::error::Result<alloc::string::String>
+pub fn droidtop_agent_core::manifest::key(&str) -> alloc::string::String
+pub fn droidtop_agent_core::manifest::mtime_ms(&std::path::Path) -> core::io::error::Result<i64>
+pub fn droidtop_agent_core::manifest::same(&droidtop_agent_core::manifest::Manifest, &droidtop_agent_core::manifest::Manifest) -> bool
+pub fn droidtop_agent_core::manifest::system_time(i64) -> std::time::SystemTime
+pub type droidtop_agent_core::manifest::Manifest = alloc::collections::btree::map::BTreeMap<alloc::string::String, droidtop_agent_core::manifest::FileEntry>
+pub mod droidtop_agent_core::moved
+pub struct droidtop_agent_core::moved::Moved
+pub droidtop_agent_core::moved::Moved::by_new: alloc::string::String
+pub droidtop_agent_core::moved::Moved::by_old: alloc::string::String
+pub droidtop_agent_core::moved::Moved::id: alloc::string::String
+impl droidtop_agent_core::moved::Moved
+pub fn droidtop_agent_core::moved::Moved::check(&self, &windowcast_identity::PeerId) -> core::option::Option<windowcast_identity::PeerId>
+pub fn droidtop_agent_core::moved::Moved::new(&droidtop_agent_core::keys::DeviceKey, &droidtop_agent_core::keys::DeviceKey) -> droidtop_agent_core::moved::Moved
+impl core::clone::Clone for droidtop_agent_core::moved::Moved
+pub fn droidtop_agent_core::moved::Moved::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::moved::Moved
+impl core::cmp::PartialEq for droidtop_agent_core::moved::Moved
+pub fn droidtop_agent_core::moved::Moved::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::moved::Moved
+pub fn droidtop_agent_core::moved::Moved::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::moved::Moved
+impl serde_core::ser::Serialize for droidtop_agent_core::moved::Moved
+pub fn droidtop_agent_core::moved::Moved::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::moved::Moved
+pub fn droidtop_agent_core::moved::Moved::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub mod droidtop_agent_core::pairing
+pub enum droidtop_agent_core::pairing::Kind
+pub droidtop_agent_core::pairing::Kind::Computer
+pub droidtop_agent_core::pairing::Kind::Handheld
+impl core::clone::Clone for droidtop_agent_core::pairing::Kind
+pub fn droidtop_agent_core::pairing::Kind::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::pairing::Kind
+impl core::cmp::PartialEq for droidtop_agent_core::pairing::Kind
+pub fn droidtop_agent_core::pairing::Kind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::pairing::Kind
+pub fn droidtop_agent_core::pairing::Kind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for droidtop_agent_core::pairing::Kind
+impl core::marker::StructuralPartialEq for droidtop_agent_core::pairing::Kind
+impl serde_core::ser::Serialize for droidtop_agent_core::pairing::Kind
+pub fn droidtop_agent_core::pairing::Kind::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::pairing::Kind
+pub fn droidtop_agent_core::pairing::Kind::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub enum droidtop_agent_core::pairing::PairingEnded
+pub droidtop_agent_core::pairing::PairingEnded::Cancelled
+pub droidtop_agent_core::pairing::PairingEnded::Io(core::io::error::Error)
+pub droidtop_agent_core::pairing::PairingEnded::TimedOut
+pub droidtop_agent_core::pairing::PairingEnded::TooManyWrong(droidtop_agent_core::error::Error)
+impl core::fmt::Debug for droidtop_agent_core::pairing::PairingEnded
+pub fn droidtop_agent_core::pairing::PairingEnded::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct droidtop_agent_core::pairing::PairInvite
+pub droidtop_agent_core::pairing::PairInvite::at: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::pairing::PairInvite::code: alloc::string::String
+pub droidtop_agent_core::pairing::PairInvite::name: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::pairing::PairInvite::peer: core::option::Option<windowcast_identity::PeerId>
+impl droidtop_agent_core::pairing::PairInvite
+pub fn droidtop_agent_core::pairing::PairInvite::parse(&str) -> core::option::Option<droidtop_agent_core::pairing::PairInvite>
+pub fn droidtop_agent_core::pairing::PairInvite::to_uri(&self) -> alloc::string::String
+impl core::clone::Clone for droidtop_agent_core::pairing::PairInvite
+pub fn droidtop_agent_core::pairing::PairInvite::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::pairing::PairInvite
+impl core::cmp::PartialEq for droidtop_agent_core::pairing::PairInvite
+pub fn droidtop_agent_core::pairing::PairInvite::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::pairing::PairInvite
+pub fn droidtop_agent_core::pairing::PairInvite::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::pairing::PairInvite
+pub struct droidtop_agent_core::pairing::Paired
+pub droidtop_agent_core::pairing::Paired::fingerprint: alloc::string::String
+pub droidtop_agent_core::pairing::Paired::kind: droidtop_agent_core::pairing::Kind
+pub droidtop_agent_core::pairing::Paired::name: alloc::string::String
+pub droidtop_agent_core::pairing::Paired::peer: windowcast_identity::PeerId
+impl core::clone::Clone for droidtop_agent_core::pairing::Paired
+pub fn droidtop_agent_core::pairing::Paired::clone(&self) -> Self
+impl core::fmt::Debug for droidtop_agent_core::pairing::Paired
+pub fn droidtop_agent_core::pairing::Paired::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub const droidtop_agent_core::pairing::MAX_ATTEMPTS: u32
+pub const droidtop_agent_core::pairing::MAX_NAME: usize
+pub const droidtop_agent_core::pairing::SCHEME: &str
+pub fn droidtop_agent_core::pairing::accept_pairing(&std::net::tcp::TcpListener, &droidtop_agent_core::keys::DeviceKey, &str, droidtop_agent_core::pairing::Kind, &str, &droidtop_agent_core::accept::Cancel, std::time::Instant, impl core::ops::function::FnMut(core::net::ip_addr::IpAddr, &droidtop_agent_core::error::Error)) -> core::result::Result<(droidtop_agent_core::pairing::Paired, core::net::socket_addr::SocketAddr), droidtop_agent_core::pairing::PairingEnded>
+pub fn droidtop_agent_core::pairing::new_code() -> alloc::string::String
+pub fn droidtop_agent_core::pairing::pair_client<S: alloc::io::read::Read + core::io::write::Write>(&mut S, &droidtop_agent_core::keys::DeviceKey, &str, droidtop_agent_core::pairing::Kind, &str) -> droidtop_agent_core::error::Result<droidtop_agent_core::pairing::Paired>
+pub fn droidtop_agent_core::pairing::pair_host<S: alloc::io::read::Read + core::io::write::Write>(&mut S, &droidtop_agent_core::keys::DeviceKey, &str, droidtop_agent_core::pairing::Kind, &str) -> droidtop_agent_core::error::Result<droidtop_agent_core::pairing::Paired>
+pub mod droidtop_agent_core::pairing_io
+pub struct droidtop_agent_core::pairing_io::CancellableIo<'a, F>
+impl<'a, F: core::ops::function::Fn() -> bool> droidtop_agent_core::pairing_io::CancellableIo<'a, F>
+pub fn droidtop_agent_core::pairing_io::CancellableIo<'a, F>::new(&'a mut std::net::tcp::TcpStream, std::time::Instant, F) -> core::io::error::Result<Self>
+impl<F: core::ops::function::Fn() -> bool> alloc::io::read::Read for droidtop_agent_core::pairing_io::CancellableIo<'_, F>
+pub fn droidtop_agent_core::pairing_io::CancellableIo<'_, F>::read(&mut self, &mut [u8]) -> core::io::error::Result<usize>
+impl<F: core::ops::function::Fn() -> bool> core::io::write::Write for droidtop_agent_core::pairing_io::CancellableIo<'_, F>
+pub fn droidtop_agent_core::pairing_io::CancellableIo<'_, F>::flush(&mut self) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::pairing_io::CancellableIo<'_, F>::write(&mut self, &[u8]) -> core::io::error::Result<usize>
+pub mod droidtop_agent_core::proto
+pub enum droidtop_agent_core::proto::Launch
+pub droidtop_agent_core::proto::Launch::Failed
+pub droidtop_agent_core::proto::Launch::Failed::message: alloc::string::String
+pub droidtop_agent_core::proto::Launch::NotAllowed
+pub droidtop_agent_core::proto::Launch::Started
+pub droidtop_agent_core::proto::Launch::Started::address: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::proto::Launch::Started::stream: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::proto::Launch::SteamNotRunning
+pub droidtop_agent_core::proto::Launch::UnknownGame
+impl core::clone::Clone for droidtop_agent_core::proto::Launch
+pub fn droidtop_agent_core::proto::Launch::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::proto::Launch
+impl core::cmp::PartialEq for droidtop_agent_core::proto::Launch
+pub fn droidtop_agent_core::proto::Launch::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::proto::Launch
+pub fn droidtop_agent_core::proto::Launch::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::proto::Launch
+impl serde_core::ser::Serialize for droidtop_agent_core::proto::Launch
+pub fn droidtop_agent_core::proto::Launch::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::proto::Launch
+pub fn droidtop_agent_core::proto::Launch::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub enum droidtop_agent_core::proto::Request
+pub droidtop_agent_core::proto::Request::Announce
+pub droidtop_agent_core::proto::Request::Announce::values: droidtop_agent_core::proto::Announcements
+pub droidtop_agent_core::proto::Request::Bye
+pub droidtop_agent_core::proto::Request::ContextCopyGet
+pub droidtop_agent_core::proto::Request::ContextCopyGet::context: alloc::string::String
+pub droidtop_agent_core::proto::Request::ContextCopyPut
+pub droidtop_agent_core::proto::Request::ContextCopyPut::base_generation: u64
+pub droidtop_agent_core::proto::Request::ContextCopyPut::context: alloc::string::String
+pub droidtop_agent_core::proto::Request::ContextCopyPut::files: alloc::vec::Vec<droidtop_agent_core::copy::CopyFile>
+pub droidtop_agent_core::proto::Request::ContextCopyPut::records: droidtop_agent_core::context::Records
+pub droidtop_agent_core::proto::Request::ContextPull
+pub droidtop_agent_core::proto::Request::ContextPull::adapter: core::option::Option<droidtop_agent_core::context::AdapterOffer>
+pub droidtop_agent_core::proto::Request::ContextPull::context: alloc::string::String
+pub droidtop_agent_core::proto::Request::ContextPush
+pub droidtop_agent_core::proto::Request::ContextPush::changes: alloc::vec::Vec<droidtop_agent_core::context::RecordChange>
+pub droidtop_agent_core::proto::Request::ContextPush::context: alloc::string::String
+pub droidtop_agent_core::proto::Request::FileGet
+pub droidtop_agent_core::proto::Request::FileGet::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::proto::Request::FileGet::name: alloc::string::String
+pub droidtop_agent_core::proto::Request::FilePut
+pub droidtop_agent_core::proto::Request::FilePut::file: droidtop_agent_core::manifest::FileEntry
+pub droidtop_agent_core::proto::Request::FilePut::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::proto::Request::GameFileGet
+pub droidtop_agent_core::proto::Request::GameFileGet::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::proto::Request::GameFileGet::offset: u64
+pub droidtop_agent_core::proto::Request::GameFileGet::path: alloc::string::String
+pub droidtop_agent_core::proto::Request::GameFilePut
+pub droidtop_agent_core::proto::Request::GameFilePut::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::proto::Request::GameFilePut::path: alloc::string::String
+pub droidtop_agent_core::proto::Request::GameFiles
+pub droidtop_agent_core::proto::Request::GameFiles::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::proto::Request::GamePutFinish
+pub droidtop_agent_core::proto::Request::GamePutFinish::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::proto::Request::GamePutStart
+pub droidtop_agent_core::proto::Request::GamePutStart::folder: droidtop_agent_core::gamecopy::GameFolder
+pub droidtop_agent_core::proto::Request::GamePutStart::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::proto::Request::Hello
+pub droidtop_agent_core::proto::Request::Hello::disco: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::proto::Request::Hello::features: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_core::proto::Request::Hello::name: alloc::string::String
+pub droidtop_agent_core::proto::Request::Hello::version: u32
+pub droidtop_agent_core::proto::Request::LaunchGame
+pub droidtop_agent_core::proto::Request::LaunchGame::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::proto::Request::LaunchGame::stream: core::option::Option<droidtop_agent_core::proto::StreamAsk>
+pub droidtop_agent_core::proto::Request::LibraryPull
+pub droidtop_agent_core::proto::Request::LibraryPull::since: u64
+pub droidtop_agent_core::proto::Request::LibraryPush
+pub droidtop_agent_core::proto::Request::LibraryPush::changes: alloc::vec::Vec<droidtop_agent_core::library::Change>
+pub droidtop_agent_core::proto::Request::SaveApply
+pub droidtop_agent_core::proto::Request::SaveApply::archive: bool
+pub droidtop_agent_core::proto::Request::SaveApply::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::proto::Request::SaveApply::remove: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_core::proto::Request::SaveManifest
+pub droidtop_agent_core::proto::Request::SaveManifest::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::proto::Request::SaveSpec
+pub droidtop_agent_core::proto::Request::SaveSpec::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::proto::Request::Watch
+pub droidtop_agent_core::proto::Request::Watch::stream: droidtop_agent_core::proto::StreamAsk
+impl core::clone::Clone for droidtop_agent_core::proto::Request
+pub fn droidtop_agent_core::proto::Request::clone(&self) -> Self
+impl core::fmt::Debug for droidtop_agent_core::proto::Request
+pub fn droidtop_agent_core::proto::Request::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for droidtop_agent_core::proto::Request
+pub fn droidtop_agent_core::proto::Request::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::proto::Request
+pub fn droidtop_agent_core::proto::Request::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub enum droidtop_agent_core::proto::Response
+pub droidtop_agent_core::proto::Response::Announced
+pub droidtop_agent_core::proto::Response::Announced::values: droidtop_agent_core::proto::Announcements
+pub droidtop_agent_core::proto::Response::Context
+pub droidtop_agent_core::proto::Response::Context::records: droidtop_agent_core::context::Records
+pub droidtop_agent_core::proto::Response::ContextApplied
+pub droidtop_agent_core::proto::Response::ContextApplied::deferred: bool
+pub droidtop_agent_core::proto::Response::ContextApplied::message: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::proto::Response::ContextCopy
+pub droidtop_agent_core::proto::Response::ContextCopy::files: alloc::vec::Vec<droidtop_agent_core::copy::CopyFile>
+pub droidtop_agent_core::proto::Response::ContextCopy::generation: u64
+pub droidtop_agent_core::proto::Response::ContextCopy::records: droidtop_agent_core::context::Records
+pub droidtop_agent_core::proto::Response::ContextCopyStored
+pub droidtop_agent_core::proto::Response::ContextCopyStored::deferred: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::proto::Response::ContextCopyStored::generation: u64
+pub droidtop_agent_core::proto::Response::Digest
+pub droidtop_agent_core::proto::Response::Digest::sha256: alloc::string::String
+pub droidtop_agent_core::proto::Response::Error
+pub droidtop_agent_core::proto::Response::Error::code: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::proto::Response::Error::message: alloc::string::String
+pub droidtop_agent_core::proto::Response::File
+pub droidtop_agent_core::proto::Response::File::file: droidtop_agent_core::manifest::FileEntry
+pub droidtop_agent_core::proto::Response::GameFile
+pub droidtop_agent_core::proto::Response::GameFile::offset: u64
+pub droidtop_agent_core::proto::Response::GameFile::path: alloc::string::String
+pub droidtop_agent_core::proto::Response::GameFile::size: u64
+pub droidtop_agent_core::proto::Response::GameFiles
+pub droidtop_agent_core::proto::Response::GameFiles::folder: droidtop_agent_core::gamecopy::GameFolder
+pub droidtop_agent_core::proto::Response::GamePlaced
+pub droidtop_agent_core::proto::Response::GamePlaced::folder: alloc::string::String
+pub droidtop_agent_core::proto::Response::GamePutHave
+pub droidtop_agent_core::proto::Response::GamePutHave::have: alloc::vec::Vec<u64>
+pub droidtop_agent_core::proto::Response::Hello
+pub droidtop_agent_core::proto::Response::Hello::disco: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::proto::Response::Hello::endpoints: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_core::proto::Response::Hello::features: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_core::proto::Response::Hello::moved_to: core::option::Option<droidtop_agent_core::moved::Moved>
+pub droidtop_agent_core::proto::Response::Hello::name: alloc::string::String
+pub droidtop_agent_core::proto::Response::Hello::version: u32
+pub droidtop_agent_core::proto::Response::Launch
+pub droidtop_agent_core::proto::Response::Launch::outcome: droidtop_agent_core::proto::Launch
+pub droidtop_agent_core::proto::Response::LibraryChanges
+pub droidtop_agent_core::proto::Response::LibraryChanges::changes: alloc::vec::Vec<droidtop_agent_core::library::Change>
+pub droidtop_agent_core::proto::Response::LibraryChanges::cursor: u64
+pub droidtop_agent_core::proto::Response::Manifest
+pub droidtop_agent_core::proto::Response::Manifest::files: alloc::vec::Vec<droidtop_agent_core::manifest::FileEntry>
+pub droidtop_agent_core::proto::Response::Ok
+pub droidtop_agent_core::proto::Response::SaveSpec
+pub droidtop_agent_core::proto::Response::SaveSpec::spec: core::option::Option<droidtop_agent_core::saves::SaveSpec>
+pub droidtop_agent_core::proto::Response::Watch
+pub droidtop_agent_core::proto::Response::Watch::outcome: droidtop_agent_core::proto::Watch
+impl core::clone::Clone for droidtop_agent_core::proto::Response
+pub fn droidtop_agent_core::proto::Response::clone(&self) -> Self
+impl core::fmt::Debug for droidtop_agent_core::proto::Response
+pub fn droidtop_agent_core::proto::Response::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for droidtop_agent_core::proto::Response
+pub fn droidtop_agent_core::proto::Response::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::proto::Response
+pub fn droidtop_agent_core::proto::Response::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub enum droidtop_agent_core::proto::Watch
+pub droidtop_agent_core::proto::Watch::Failed
+pub droidtop_agent_core::proto::Watch::Failed::message: alloc::string::String
+pub droidtop_agent_core::proto::Watch::GamesOnly
+pub droidtop_agent_core::proto::Watch::NotAllowed
+pub droidtop_agent_core::proto::Watch::Watching
+pub droidtop_agent_core::proto::Watch::Watching::address: core::option::Option<alloc::string::String>
+impl core::clone::Clone for droidtop_agent_core::proto::Watch
+pub fn droidtop_agent_core::proto::Watch::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::proto::Watch
+impl core::cmp::PartialEq for droidtop_agent_core::proto::Watch
+pub fn droidtop_agent_core::proto::Watch::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::proto::Watch
+pub fn droidtop_agent_core::proto::Watch::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::proto::Watch
+impl serde_core::ser::Serialize for droidtop_agent_core::proto::Watch
+pub fn droidtop_agent_core::proto::Watch::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::proto::Watch
+pub fn droidtop_agent_core::proto::Watch::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::proto::GameRef::key: alloc::string::String
+pub droidtop_agent_core::proto::GameRef::title: alloc::string::String
+impl core::clone::Clone for droidtop_agent_core::proto::GameRef
+pub fn droidtop_agent_core::proto::GameRef::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::proto::GameRef
+impl core::cmp::PartialEq for droidtop_agent_core::proto::GameRef
+pub fn droidtop_agent_core::proto::GameRef::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::proto::GameRef
+pub fn droidtop_agent_core::proto::GameRef::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for droidtop_agent_core::proto::GameRef
+pub fn droidtop_agent_core::proto::GameRef::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for droidtop_agent_core::proto::GameRef
+impl serde_core::ser::Serialize for droidtop_agent_core::proto::GameRef
+pub fn droidtop_agent_core::proto::GameRef::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::proto::GameRef
+pub fn droidtop_agent_core::proto::GameRef::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::proto::Offer
+pub droidtop_agent_core::proto::Offer::library: bool
+pub droidtop_agent_core::proto::Offer::saves: bool
+impl droidtop_agent_core::proto::Offer
+pub const droidtop_agent_core::proto::Offer::LIBRARY_AND_SAVES: droidtop_agent_core::proto::Offer
+pub const droidtop_agent_core::proto::Offer::NONE: droidtop_agent_core::proto::Offer
+impl core::clone::Clone for droidtop_agent_core::proto::Offer
+pub fn droidtop_agent_core::proto::Offer::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::proto::Offer
+impl core::cmp::PartialEq for droidtop_agent_core::proto::Offer
+pub fn droidtop_agent_core::proto::Offer::eq(&self, &Self) -> bool
+impl core::default::Default for droidtop_agent_core::proto::Offer
+pub fn droidtop_agent_core::proto::Offer::default() -> Self
+impl core::fmt::Debug for droidtop_agent_core::proto::Offer
+pub fn droidtop_agent_core::proto::Offer::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for droidtop_agent_core::proto::Offer
+impl core::marker::StructuralPartialEq for droidtop_agent_core::proto::Offer
+impl serde_core::ser::Serialize for droidtop_agent_core::proto::Offer
+pub fn droidtop_agent_core::proto::Offer::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::proto::Offer
+pub fn droidtop_agent_core::proto::Offer::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::proto::StreamAsk
+pub droidtop_agent_core::proto::StreamAsk::via: alloc::string::String
+pub droidtop_agent_core::proto::StreamAsk::viewer: alloc::string::String
+impl core::clone::Clone for droidtop_agent_core::proto::StreamAsk
+pub fn droidtop_agent_core::proto::StreamAsk::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::proto::StreamAsk
+impl core::cmp::PartialEq for droidtop_agent_core::proto::StreamAsk
+pub fn droidtop_agent_core::proto::StreamAsk::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::proto::StreamAsk
+pub fn droidtop_agent_core::proto::StreamAsk::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::proto::StreamAsk
+impl serde_core::ser::Serialize for droidtop_agent_core::proto::StreamAsk
+pub fn droidtop_agent_core::proto::StreamAsk::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::proto::StreamAsk
+pub fn droidtop_agent_core::proto::StreamAsk::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub const droidtop_agent_core::proto::CHUNK: usize
+pub const droidtop_agent_core::proto::MAX_ANNOUNCED: usize
+pub const droidtop_agent_core::proto::MAX_PLUGINS: usize
+pub const droidtop_agent_core::proto::NOT_OFFERED: &str
+pub const droidtop_agent_core::proto::NOT_PAIRED: &str
+pub fn droidtop_agent_core::proto::check_announcements(&droidtop_agent_core::proto::Announcements) -> core::result::Result<(), alloc::string::String>
+pub type droidtop_agent_core::proto::Announcements = alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::value::Value>
+pub mod droidtop_agent_core::rendezvous
+pub use droidtop_agent_core::rendezvous::<<windowcast_rendezvous::*>>
+pub const droidtop_agent_core::rendezvous::LABEL: &[u8]
+pub const droidtop_agent_core::rendezvous::SCHEME: &str
+pub fn droidtop_agent_core::rendezvous::certificate(&droidtop_agent_core::keys::DeviceKey) -> core::result::Result<windowcast_rendezvous::DiscoveryCert, alloc::string::String>
+pub fn droidtop_agent_core::rendezvous::wg_endpoints(&[alloc::string::String]) -> alloc::vec::Vec<core::net::socket_addr::SocketAddr>
+pub mod droidtop_agent_core::saves
+pub struct droidtop_agent_core::saves::SaveSpec
+pub droidtop_agent_core::saves::SaveSpec::patterns: alloc::vec::Vec<alloc::string::String>
+impl droidtop_agent_core::saves::SaveSpec
+pub fn droidtop_agent_core::saves::SaveSpec::matches(&self, &str) -> bool
+impl core::clone::Clone for droidtop_agent_core::saves::SaveSpec
+pub fn droidtop_agent_core::saves::SaveSpec::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::saves::SaveSpec
+impl core::cmp::PartialEq for droidtop_agent_core::saves::SaveSpec
+pub fn droidtop_agent_core::saves::SaveSpec::eq(&self, &Self) -> bool
+impl core::default::Default for droidtop_agent_core::saves::SaveSpec
+pub fn droidtop_agent_core::saves::SaveSpec::default() -> Self
+impl core::fmt::Debug for droidtop_agent_core::saves::SaveSpec
+pub fn droidtop_agent_core::saves::SaveSpec::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::saves::SaveSpec
+impl serde_core::ser::Serialize for droidtop_agent_core::saves::SaveSpec
+pub fn droidtop_agent_core::saves::SaveSpec::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::saves::SaveSpec
+pub fn droidtop_agent_core::saves::SaveSpec::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub const droidtop_agent_core::saves::PART_SUFFIX: &str
+pub const droidtop_agent_core::saves::TOKENS: &[&str]
+pub fn droidtop_agent_core::saves::collect(&droidtop_agent_core::saves::SaveSpec, &droidtop_agent_core::saves::Roots) -> alloc::vec::Vec<(alloc::string::String, std::path::PathBuf)>
+pub fn droidtop_agent_core::saves::glob(&str, &str) -> bool
+pub fn droidtop_agent_core::saves::local_path(&str, &droidtop_agent_core::saves::Roots) -> core::option::Option<std::path::PathBuf>
+pub fn droidtop_agent_core::saves::parse_name(&str) -> core::option::Option<(&'static str, alloc::vec::Vec<&str>)>
+pub fn droidtop_agent_core::saves::prefix_roots(&std::path::Path, &str) -> droidtop_agent_core::saves::Roots
+pub fn droidtop_agent_core::saves::split(&str) -> core::option::Option<(&'static str, alloc::vec::Vec<alloc::string::String>)>
+pub type droidtop_agent_core::saves::Roots = alloc::collections::btree::map::BTreeMap<alloc::string::String, std::path::PathBuf>
+pub mod droidtop_agent_core::savesync
+pub enum droidtop_agent_core::savesync::Outcome
+pub droidtop_agent_core::savesync::Outcome::Conflict
+pub droidtop_agent_core::savesync::Outcome::Conflict::here: droidtop_agent_core::savesync::SaveSet
+pub droidtop_agent_core::savesync::Outcome::Conflict::there: droidtop_agent_core::savesync::SaveSet
+pub droidtop_agent_core::savesync::Outcome::Copied
+pub droidtop_agent_core::savesync::Outcome::Copied::bytes: u64
+pub droidtop_agent_core::savesync::Outcome::Copied::files: usize
+pub droidtop_agent_core::savesync::Outcome::Copied::from: droidtop_agent_core::savesync::Side
+pub droidtop_agent_core::savesync::Outcome::Copied::kept: bool
+pub droidtop_agent_core::savesync::Outcome::Copied::removed: usize
+pub droidtop_agent_core::savesync::Outcome::NoSpec
+pub droidtop_agent_core::savesync::Outcome::UpToDate
+pub droidtop_agent_core::savesync::Outcome::UpToDate::files: usize
+impl core::clone::Clone for droidtop_agent_core::savesync::Outcome
+pub fn droidtop_agent_core::savesync::Outcome::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::savesync::Outcome
+pub fn droidtop_agent_core::savesync::Outcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::savesync::Outcome
+pub fn droidtop_agent_core::savesync::Outcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::savesync::Outcome
+impl serde_core::ser::Serialize for droidtop_agent_core::savesync::Outcome
+pub fn droidtop_agent_core::savesync::Outcome::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::savesync::Outcome
+pub fn droidtop_agent_core::savesync::Outcome::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub enum droidtop_agent_core::savesync::Plan
+pub droidtop_agent_core::savesync::Plan::Conflict
+pub droidtop_agent_core::savesync::Plan::Copy
+pub droidtop_agent_core::savesync::Plan::Copy::changed: alloc::vec::Vec<droidtop_agent_core::manifest::FileEntry>
+pub droidtop_agent_core::savesync::Plan::Copy::from: droidtop_agent_core::savesync::Side
+pub droidtop_agent_core::savesync::Plan::Copy::keep: bool
+pub droidtop_agent_core::savesync::Plan::Copy::removed: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_core::savesync::Plan::Nothing
+impl core::clone::Clone for droidtop_agent_core::savesync::Plan
+pub fn droidtop_agent_core::savesync::Plan::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::savesync::Plan
+pub fn droidtop_agent_core::savesync::Plan::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::savesync::Plan
+pub fn droidtop_agent_core::savesync::Plan::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::savesync::Plan
+pub enum droidtop_agent_core::savesync::Posted
+pub droidtop_agent_core::savesync::Posted::NotYet
+pub droidtop_agent_core::savesync::Posted::Posted
+pub droidtop_agent_core::savesync::Posted::Posted::bytes: u64
+pub droidtop_agent_core::savesync::Posted::Posted::files: usize
+pub droidtop_agent_core::savesync::Posted::UpToDate
+pub droidtop_agent_core::savesync::Posted::UpToDate::files: usize
+impl core::clone::Clone for droidtop_agent_core::savesync::Posted
+pub fn droidtop_agent_core::savesync::Posted::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::savesync::Posted
+pub fn droidtop_agent_core::savesync::Posted::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::savesync::Posted
+pub fn droidtop_agent_core::savesync::Posted::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::savesync::Posted
+impl serde_core::ser::Serialize for droidtop_agent_core::savesync::Posted
+pub fn droidtop_agent_core::savesync::Posted::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::savesync::Posted
+pub fn droidtop_agent_core::savesync::Posted::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub enum droidtop_agent_core::savesync::Side
+pub droidtop_agent_core::savesync::Side::Here
+pub droidtop_agent_core::savesync::Side::There
+impl core::clone::Clone for droidtop_agent_core::savesync::Side
+pub fn droidtop_agent_core::savesync::Side::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::savesync::Side
+impl core::cmp::PartialEq for droidtop_agent_core::savesync::Side
+pub fn droidtop_agent_core::savesync::Side::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::savesync::Side
+pub fn droidtop_agent_core::savesync::Side::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for droidtop_agent_core::savesync::Side
+impl core::marker::StructuralPartialEq for droidtop_agent_core::savesync::Side
+impl serde_core::ser::Serialize for droidtop_agent_core::savesync::Side
+pub fn droidtop_agent_core::savesync::Side::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::savesync::Side
+pub fn droidtop_agent_core::savesync::Side::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::savesync::SaveSet
+pub droidtop_agent_core::savesync::SaveSet::device: alloc::string::String
+pub droidtop_agent_core::savesync::SaveSet::files: usize
+pub droidtop_agent_core::savesync::SaveSet::newest_ms: i64
+impl core::clone::Clone for droidtop_agent_core::savesync::SaveSet
+pub fn droidtop_agent_core::savesync::SaveSet::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::savesync::SaveSet
+pub fn droidtop_agent_core::savesync::SaveSet::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::savesync::SaveSet
+pub fn droidtop_agent_core::savesync::SaveSet::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::savesync::SaveSet
+impl serde_core::ser::Serialize for droidtop_agent_core::savesync::SaveSet
+pub fn droidtop_agent_core::savesync::SaveSet::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::savesync::SaveSet
+pub fn droidtop_agent_core::savesync::SaveSet::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::savesync::SaveSyncRequest<'a>
+pub droidtop_agent_core::savesync::SaveSyncRequest::archive_dir: &'a std::path::Path
+pub droidtop_agent_core::savesync::SaveSyncRequest::baseline_path: &'a std::path::Path
+pub droidtop_agent_core::savesync::SaveSyncRequest::choice: core::option::Option<droidtop_agent_core::savesync::Side>
+pub droidtop_agent_core::savesync::SaveSyncRequest::computer: &'a str
+pub droidtop_agent_core::savesync::SaveSyncRequest::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::savesync::SaveSyncRequest::name: &'a str
+pub droidtop_agent_core::savesync::SaveSyncRequest::roots: &'a droidtop_agent_core::saves::Roots
+pub const droidtop_agent_core::savesync::ARCHIVED: usize
+pub fn droidtop_agent_core::savesync::archived(&std::path::Path) -> alloc::vec::Vec<std::path::PathBuf>
+pub fn droidtop_agent_core::savesync::copy_dir(&std::path::Path, &str) -> std::path::PathBuf
+pub fn droidtop_agent_core::savesync::copy_files(&std::path::Path) -> alloc::vec::Vec<(alloc::string::String, std::path::PathBuf)>
+pub fn droidtop_agent_core::savesync::decide(&droidtop_agent_core::manifest::Manifest, &droidtop_agent_core::manifest::Manifest, core::option::Option<&droidtop_agent_core::manifest::Manifest>) -> droidtop_agent_core::savesync::Plan
+pub fn droidtop_agent_core::savesync::entry_for(&str, &std::path::Path) -> droidtop_agent_core::error::Result<droidtop_agent_core::manifest::FileEntry>
+pub fn droidtop_agent_core::savesync::keep_copy(impl core::iter::traits::iterator::Iterator<Item = (alloc::string::String, std::path::PathBuf)>, &std::path::Path, &str) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::savesync::newest_ms(&droidtop_agent_core::manifest::Manifest) -> i64
+pub fn droidtop_agent_core::savesync::post_to_share(&std::path::Path, &droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &droidtop_agent_core::proto::GameRef, &droidtop_agent_core::saves::Roots, &std::path::Path) -> droidtop_agent_core::error::Result<droidtop_agent_core::savesync::Posted>
+pub fn droidtop_agent_core::savesync::post_via(&dyn droidtop_agent_core::share::Share, &droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &droidtop_agent_core::proto::GameRef, &droidtop_agent_core::saves::Roots, &std::path::Path) -> droidtop_agent_core::error::Result<droidtop_agent_core::savesync::Posted>
+pub fn droidtop_agent_core::savesync::posted_path(&std::path::Path) -> std::path::PathBuf
+pub fn droidtop_agent_core::savesync::receive_file<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::manifest::FileEntry, &std::path::Path) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::savesync::restore_copy(&std::path::Path, &droidtop_agent_core::saves::Roots) -> droidtop_agent_core::error::Result<usize>
+pub fn droidtop_agent_core::savesync::send_contents<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &std::path::Path, u64) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::savesync::spec_path(&std::path::Path) -> std::path::PathBuf
+pub fn droidtop_agent_core::savesync::sync<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::savesync::SaveSyncRequest<'_>) -> droidtop_agent_core::error::Result<droidtop_agent_core::savesync::Outcome>
+pub fn droidtop_agent_core::savesync::utc_stamp(std::time::SystemTime) -> alloc::string::String
+pub mod droidtop_agent_core::server
+pub trait droidtop_agent_core::server::Host: core::marker::Send + core::marker::Sync
+pub fn droidtop_agent_core::server::Host::announce(&self, &windowcast_identity::PeerId, droidtop_agent_core::proto::Announcements) -> droidtop_agent_core::error::Result<droidtop_agent_core::proto::Announcements>
+pub fn droidtop_agent_core::server::Host::archive_dir(&self, &droidtop_agent_core::proto::GameRef) -> std::path::PathBuf
+pub fn droidtop_agent_core::server::Host::context_copy(&self, &str) -> droidtop_agent_core::error::Result<droidtop_agent_core::copy::Copy>
+pub fn droidtop_agent_core::server::Host::context_copy_put(&self, &str, u64, droidtop_agent_core::context::Records, alloc::vec::Vec<droidtop_agent_core::copy::CopyFile>) -> droidtop_agent_core::error::Result<(u64, core::option::Option<alloc::string::String>)>
+pub fn droidtop_agent_core::server::Host::context_pull(&self, &str, core::option::Option<&droidtop_agent_core::context::AdapterOffer>) -> droidtop_agent_core::error::Result<droidtop_agent_core::context::Records>
+pub fn droidtop_agent_core::server::Host::context_push(&self, &str, alloc::vec::Vec<droidtop_agent_core::context::RecordChange>) -> droidtop_agent_core::error::Result<core::option::Option<alloc::string::String>>
+pub fn droidtop_agent_core::server::Host::disco_id(&self) -> core::option::Option<alloc::string::String>
+pub fn droidtop_agent_core::server::Host::endpoints(&self) -> alloc::vec::Vec<alloc::string::String>
+pub fn droidtop_agent_core::server::Host::extra_features(&self) -> alloc::vec::Vec<alloc::string::String>
+pub fn droidtop_agent_core::server::Host::game_arrived(&self, &droidtop_agent_core::proto::GameRef, &std::path::Path)
+pub fn droidtop_agent_core::server::Host::game_folder(&self, &droidtop_agent_core::proto::GameRef) -> core::option::Option<(std::path::PathBuf, core::option::Option<alloc::string::String>)>
+pub fn droidtop_agent_core::server::Host::game_inbox(&self) -> core::result::Result<std::path::PathBuf, alloc::string::String>
+pub fn droidtop_agent_core::server::Host::hello(&self, &windowcast_identity::PeerId, core::option::Option<&str>)
+pub fn droidtop_agent_core::server::Host::launch_game(&self, &windowcast_identity::PeerId, &droidtop_agent_core::proto::GameRef, core::option::Option<&droidtop_agent_core::proto::StreamAsk>) -> droidtop_agent_core::proto::Launch
+pub fn droidtop_agent_core::server::Host::library_pull(&self, &windowcast_identity::PeerId, u64) -> droidtop_agent_core::error::Result<(alloc::vec::Vec<droidtop_agent_core::library::Change>, u64)>
+pub fn droidtop_agent_core::server::Host::library_push(&self, &windowcast_identity::PeerId, alloc::vec::Vec<droidtop_agent_core::library::Change>) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::server::Host::name(&self) -> alloc::string::String
+pub fn droidtop_agent_core::server::Host::offers(&self, &windowcast_identity::PeerId) -> droidtop_agent_core::proto::Offer
+pub fn droidtop_agent_core::server::Host::saves(&self, &droidtop_agent_core::proto::GameRef) -> core::option::Option<(droidtop_agent_core::saves::SaveSpec, droidtop_agent_core::saves::Roots)>
+pub fn droidtop_agent_core::server::Host::saves_synced(&self, &windowcast_identity::PeerId, &droidtop_agent_core::proto::GameRef, usize, usize, usize)
+pub fn droidtop_agent_core::server::Host::syncs_contexts(&self, &windowcast_identity::PeerId) -> bool
+pub fn droidtop_agent_core::server::Host::watch(&self, &windowcast_identity::PeerId, &droidtop_agent_core::proto::StreamAsk) -> droidtop_agent_core::proto::Watch
+pub fn droidtop_agent_core::server::serve<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &dyn droidtop_agent_core::server::Host) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::server::serve_moved<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &dyn droidtop_agent_core::server::Host, core::option::Option<droidtop_agent_core::moved::Moved>) -> droidtop_agent_core::error::Result<()>
+pub mod droidtop_agent_core::share
+pub struct droidtop_agent_core::share::Folder
+impl droidtop_agent_core::share::Folder
+pub fn droidtop_agent_core::share::Folder::local_path(&self, &str) -> core::io::error::Result<std::path::PathBuf>
+pub fn droidtop_agent_core::share::Folder::new(impl core::convert::Into<std::path::PathBuf>) -> droidtop_agent_core::share::Folder
+pub fn droidtop_agent_core::share::Folder::root(&self) -> &std::path::Path
+impl core::clone::Clone for droidtop_agent_core::share::Folder
+pub fn droidtop_agent_core::share::Folder::clone(&self) -> Self
+impl core::fmt::Debug for droidtop_agent_core::share::Folder
+pub fn droidtop_agent_core::share::Folder::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl droidtop_agent_core::share::Share for droidtop_agent_core::share::Folder
+pub fn droidtop_agent_core::share::Folder::files(&self, &str) -> core::io::error::Result<alloc::vec::Vec<alloc::string::String>>
+pub fn droidtop_agent_core::share::Folder::make_dirs(&self, &str) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::share::Folder::read(&self, &str) -> core::io::error::Result<alloc::vec::Vec<u8>>
+pub fn droidtop_agent_core::share::Folder::remove(&self, &str) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::share::Folder::write(&self, &str, &[u8]) -> core::io::error::Result<()>
+pub struct droidtop_agent_core::share::RemoteShare<'a>(pub &'a dyn net_remote::Remote)
+impl droidtop_agent_core::share::Share for droidtop_agent_core::share::RemoteShare<'_>
+pub fn droidtop_agent_core::share::RemoteShare<'_>::files(&self, &str) -> core::io::error::Result<alloc::vec::Vec<alloc::string::String>>
+pub fn droidtop_agent_core::share::RemoteShare<'_>::make_dirs(&self, &str) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::share::RemoteShare<'_>::read(&self, &str) -> core::io::error::Result<alloc::vec::Vec<u8>>
+pub fn droidtop_agent_core::share::RemoteShare<'_>::remove(&self, &str) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::share::RemoteShare<'_>::write(&self, &str, &[u8]) -> core::io::error::Result<()>
+pub trait droidtop_agent_core::share::Share: core::marker::Send + core::marker::Sync
+pub fn droidtop_agent_core::share::Share::files(&self, &str) -> core::io::error::Result<alloc::vec::Vec<alloc::string::String>>
+pub fn droidtop_agent_core::share::Share::make_dirs(&self, &str) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::share::Share::read(&self, &str) -> core::io::error::Result<alloc::vec::Vec<u8>>
+pub fn droidtop_agent_core::share::Share::remove(&self, &str) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::share::Share::write(&self, &str, &[u8]) -> core::io::error::Result<()>
+impl droidtop_agent_core::share::Share for droidtop_agent_core::share::Folder
+pub fn droidtop_agent_core::share::Folder::files(&self, &str) -> core::io::error::Result<alloc::vec::Vec<alloc::string::String>>
+pub fn droidtop_agent_core::share::Folder::make_dirs(&self, &str) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::share::Folder::read(&self, &str) -> core::io::error::Result<alloc::vec::Vec<u8>>
+pub fn droidtop_agent_core::share::Folder::remove(&self, &str) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::share::Folder::write(&self, &str, &[u8]) -> core::io::error::Result<()>
+impl droidtop_agent_core::share::Share for droidtop_agent_core::share::RemoteShare<'_>
+pub fn droidtop_agent_core::share::RemoteShare<'_>::files(&self, &str) -> core::io::error::Result<alloc::vec::Vec<alloc::string::String>>
+pub fn droidtop_agent_core::share::RemoteShare<'_>::make_dirs(&self, &str) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::share::RemoteShare<'_>::read(&self, &str) -> core::io::error::Result<alloc::vec::Vec<u8>>
+pub fn droidtop_agent_core::share::RemoteShare<'_>::remove(&self, &str) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::share::RemoteShare<'_>::write(&self, &str, &[u8]) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::share::check(&str) -> core::io::error::Result<&str>
+pub fn droidtop_agent_core::share::is_partial(&str) -> bool
+pub mod droidtop_agent_core::sharesaves
+pub struct droidtop_agent_core::sharesaves::ShareSaveRequest<'a>
+pub droidtop_agent_core::sharesaves::ShareSaveRequest::archive_dir: &'a std::path::Path
+pub droidtop_agent_core::sharesaves::ShareSaveRequest::baseline_path: &'a std::path::Path
+pub droidtop_agent_core::sharesaves::ShareSaveRequest::choice: core::option::Option<droidtop_agent_core::savesync::Side>
+pub droidtop_agent_core::sharesaves::ShareSaveRequest::game: droidtop_agent_core::proto::GameRef
+pub droidtop_agent_core::sharesaves::ShareSaveRequest::lock: core::option::Option<&'a droidtop_agent_core::locked::Keyring>
+pub droidtop_agent_core::sharesaves::ShareSaveRequest::name: &'a str
+pub droidtop_agent_core::sharesaves::ShareSaveRequest::roots: &'a droidtop_agent_core::saves::Roots
+pub droidtop_agent_core::sharesaves::ShareSaveRequest::spec: &'a droidtop_agent_core::saves::SaveSpec
+pub struct droidtop_agent_core::sharesaves::StoredFile
+pub droidtop_agent_core::sharesaves::StoredFile::blob: alloc::string::String
+pub droidtop_agent_core::sharesaves::StoredFile::entry: droidtop_agent_core::manifest::FileEntry
+impl core::clone::Clone for droidtop_agent_core::sharesaves::StoredFile
+pub fn droidtop_agent_core::sharesaves::StoredFile::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::sharesaves::StoredFile
+pub fn droidtop_agent_core::sharesaves::StoredFile::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::sharesaves::StoredFile
+pub fn droidtop_agent_core::sharesaves::StoredFile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::sharesaves::StoredFile
+impl serde_core::ser::Serialize for droidtop_agent_core::sharesaves::StoredFile
+pub fn droidtop_agent_core::sharesaves::StoredFile::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::sharesaves::StoredFile
+pub fn droidtop_agent_core::sharesaves::StoredFile::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::sharesaves::StoredSet
+pub droidtop_agent_core::sharesaves::StoredSet::device: alloc::string::String
+pub droidtop_agent_core::sharesaves::StoredSet::files: alloc::vec::Vec<droidtop_agent_core::sharesaves::StoredFile>
+pub droidtop_agent_core::sharesaves::StoredSet::written_ms: i64
+impl core::clone::Clone for droidtop_agent_core::sharesaves::StoredSet
+pub fn droidtop_agent_core::sharesaves::StoredSet::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_core::sharesaves::StoredSet
+pub fn droidtop_agent_core::sharesaves::StoredSet::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::sharesaves::StoredSet
+pub fn droidtop_agent_core::sharesaves::StoredSet::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::sharesaves::StoredSet
+impl serde_core::ser::Serialize for droidtop_agent_core::sharesaves::StoredSet
+pub fn droidtop_agent_core::sharesaves::StoredSet::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::sharesaves::StoredSet
+pub fn droidtop_agent_core::sharesaves::StoredSet::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub fn droidtop_agent_core::sharesaves::game_dir(&droidtop_agent_core::proto::GameRef) -> alloc::string::String
+pub fn droidtop_agent_core::sharesaves::read_set(&dyn droidtop_agent_core::share::Share, &droidtop_agent_core::sharesaves::ShareSaveRequest<'_>) -> droidtop_agent_core::error::Result<core::option::Option<droidtop_agent_core::sharesaves::StoredSet>>
+pub fn droidtop_agent_core::sharesaves::sync_with_share(&dyn droidtop_agent_core::share::Share, &droidtop_agent_core::sharesaves::ShareSaveRequest<'_>) -> droidtop_agent_core::error::Result<droidtop_agent_core::savesync::Outcome>
+pub mod droidtop_agent_core::sync
+pub struct droidtop_agent_core::sync::Pulse
+impl droidtop_agent_core::sync::Pulse
+pub fn droidtop_agent_core::sync::Pulse::current(&self) -> u64
+pub fn droidtop_agent_core::sync::Pulse::new() -> droidtop_agent_core::sync::Pulse
+pub fn droidtop_agent_core::sync::Pulse::notify(&self)
+pub fn droidtop_agent_core::sync::Pulse::wait(&self, u64, core::time::Duration) -> u64
+impl core::default::Default for droidtop_agent_core::sync::Pulse
+pub fn droidtop_agent_core::sync::Pulse::default() -> Self
+pub trait droidtop_agent_core::sync::LockExt<T>
+pub fn droidtop_agent_core::sync::LockExt::locked(&self) -> std::sync::poison::mutex::MutexGuard<'_, T>
+impl<T> droidtop_agent_core::sync::LockExt<T> for std::sync::poison::mutex::Mutex<T>
+pub fn std::sync::poison::mutex::Mutex<T>::locked(&self) -> std::sync::poison::mutex::MutexGuard<'_, T>
+pub mod droidtop_agent_core::tunnel
+pub struct droidtop_agent_core::tunnel::Datagrams
+pub droidtop_agent_core::tunnel::Datagrams::inbound: std::sync::mpsc::Receiver<alloc::vec::Vec<u8>>
+pub droidtop_agent_core::tunnel::Datagrams::outbound: std::sync::mpsc::Sender<alloc::vec::Vec<u8>>
+impl droidtop_agent_core::tunnel::Datagrams
+pub const droidtop_agent_core::tunnel::Datagrams::MAX: usize
+pub struct droidtop_agent_core::tunnel::NoHooks
+impl droidtop_agent_core::tunnel::Hooks for droidtop_agent_core::tunnel::NoHooks
+pub fn droidtop_agent_core::tunnel::NoHooks::datagram(&mut self, &std::net::udp::UdpSocket, core::net::socket_addr::SocketAddr, &[u8]) -> bool
+pub fn droidtop_agent_core::tunnel::NoHooks::tick(&mut self, &std::net::udp::UdpSocket)
+pub struct droidtop_agent_core::tunnel::SideLink
+pub droidtop_agent_core::tunnel::SideLink::inbound: std::sync::mpsc::Receiver<alloc::vec::Vec<u8>>
+pub droidtop_agent_core::tunnel::SideLink::outbound: std::sync::mpsc::Sender<alloc::vec::Vec<u8>>
+pub struct droidtop_agent_core::tunnel::TunnelStream
+impl droidtop_agent_core::tunnel::TunnelStream
+pub fn droidtop_agent_core::tunnel::TunnelStream::datagrams(&mut self) -> core::option::Option<droidtop_agent_core::tunnel::Datagrams>
+pub fn droidtop_agent_core::tunnel::TunnelStream::set_read_timeout(&mut self, core::option::Option<core::time::Duration>)
+pub fn droidtop_agent_core::tunnel::TunnelStream::side(&mut self) -> core::option::Option<droidtop_agent_core::tunnel::SideLink>
+impl alloc::io::read::Read for droidtop_agent_core::tunnel::TunnelStream
+pub fn droidtop_agent_core::tunnel::TunnelStream::read(&mut self, &mut [u8]) -> core::io::error::Result<usize>
+impl core::io::write::Write for droidtop_agent_core::tunnel::TunnelStream
+pub fn droidtop_agent_core::tunnel::TunnelStream::flush(&mut self) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::tunnel::TunnelStream::write(&mut self, &[u8]) -> core::io::error::Result<usize>
+pub const droidtop_agent_core::tunnel::WG_PORT: u16
+pub trait droidtop_agent_core::tunnel::Hooks
+pub fn droidtop_agent_core::tunnel::Hooks::datagram(&mut self, &std::net::udp::UdpSocket, core::net::socket_addr::SocketAddr, &[u8]) -> bool
+pub fn droidtop_agent_core::tunnel::Hooks::tick(&mut self, &std::net::udp::UdpSocket)
+impl droidtop_agent_core::tunnel::Hooks for droidtop_agent_core::tunnel::NoHooks
+pub fn droidtop_agent_core::tunnel::NoHooks::datagram(&mut self, &std::net::udp::UdpSocket, core::net::socket_addr::SocketAddr, &[u8]) -> bool
+pub fn droidtop_agent_core::tunnel::NoHooks::tick(&mut self, &std::net::udp::UdpSocket)
+pub fn droidtop_agent_core::tunnel::connect(&droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &[core::net::socket_addr::SocketAddr], core::time::Duration) -> core::io::error::Result<droidtop_agent_core::tunnel::TunnelStream>
+pub fn droidtop_agent_core::tunnel::connect_on(std::net::udp::UdpSocket, &droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &[core::net::socket_addr::SocketAddr], core::time::Duration) -> core::io::error::Result<droidtop_agent_core::tunnel::TunnelStream>
+pub fn droidtop_agent_core::tunnel::serve(&droidtop_agent_core::keys::DeviceKey, std::net::udp::UdpSocket, impl core::ops::function::Fn() -> alloc::vec::Vec<windowcast_identity::PeerId>, impl core::ops::function::Fn(windowcast_identity::PeerId, droidtop_agent_core::tunnel::TunnelStream), &core::sync::atomic::AtomicBool, &mut dyn droidtop_agent_core::tunnel::Hooks) -> core::io::error::Result<()>
+pub enum droidtop_agent_core::Error
+pub droidtop_agent_core::Error::BadKey
+pub droidtop_agent_core::Error::Io(core::io::error::Error)
+pub droidtop_agent_core::Error::Json(serde_json::error::Error)
+pub droidtop_agent_core::Error::NotPaired
+pub droidtop_agent_core::Error::Pairing(alloc::string::String)
+pub droidtop_agent_core::Error::Protocol(alloc::string::String)
+pub droidtop_agent_core::Error::Remote(alloc::string::String)
+pub droidtop_agent_core::Error::Tls(alloc::string::String)
+impl core::convert::From<core::io::error::Error> for droidtop_agent_core::error::Error
+pub fn droidtop_agent_core::error::Error::from(core::io::error::Error) -> Self
+impl core::convert::From<droidtop_agent_core::error::Error> for droidtop_agent_core::client::ConnectError
+pub fn droidtop_agent_core::client::ConnectError::from(droidtop_agent_core::error::Error) -> Self
+impl core::convert::From<rustls::error::Error> for droidtop_agent_core::error::Error
+pub fn droidtop_agent_core::error::Error::from(rustls::error::Error) -> Self
+impl core::convert::From<serde_json::error::Error> for droidtop_agent_core::error::Error
+pub fn droidtop_agent_core::error::Error::from(serde_json::error::Error) -> Self
+impl core::error::Error for droidtop_agent_core::error::Error
+pub fn droidtop_agent_core::error::Error::source(&self) -> core::option::Option<&(dyn core::error::Error + 'static)>
+impl core::fmt::Debug for droidtop_agent_core::error::Error
+pub fn droidtop_agent_core::error::Error::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for droidtop_agent_core::error::Error
+pub fn droidtop_agent_core::error::Error::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub const droidtop_agent_core::FEATURES: &[&str]
+pub const droidtop_agent_core::PAIR_PORT: u16
+pub const droidtop_agent_core::PORT: u16
+pub const droidtop_agent_core::PROTOCOL_VERSION: u32
+pub type droidtop_agent_core::Result<T> = core::result::Result<T, droidtop_agent_core::error::Error>

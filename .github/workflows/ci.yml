@@ -219,9 +219,19 @@ jobs:
   # A green main whose version has no tag yet is released: CI tags v<version> on this commit, and that tag
   # is what programs and the other libraries pin (mytop-project/tracker#867 D2). To release, raise the version
   # in the root Cargo.toml (and the CHANGELOG) in the change that needs it.
+  # The library's published spec (mytop-project/droidtop-platforms library-spec.yml): its Kotlin API dumps, AIDL
+  # files and Rust API listings, which a program compares before moving to a new release (the owner,
+  # 2026-12-11: "implement that library spec in EVERY library"). Rust listings must match the code; since the
+  # last release AIDL only grows and other breaking changes need a breaking version.
+  spec:
+    uses: mytop-project/droidtop-platforms/.github/workflows/library-spec.yml@c4b252eff7bd9610a5df0ba451086b8dae2cbf09
+    with:
+      platforms-ref: c4b252eff7bd9610a5df0ba451086b8dae2cbf09
+      rust: true
+
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, droidtop-agent, semver, droidtop]
+    needs: [test, droidtop-agent, semver, droidtop, spec]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

@@ -1,0 +1,137 @@
+pub mod droidtop_agent_store
+pub struct droidtop_agent_store::Approval
+pub droidtop_agent_store::Approval::plugin: alloc::string::String
+pub droidtop_agent_store::Approval::sha256: alloc::string::String
+impl core::clone::Clone for droidtop_agent_store::Approval
+pub fn droidtop_agent_store::Approval::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_store::Approval
+impl core::cmp::PartialEq for droidtop_agent_store::Approval
+pub fn droidtop_agent_store::Approval::eq(&self, &Self) -> bool
+impl core::default::Default for droidtop_agent_store::Approval
+pub fn droidtop_agent_store::Approval::default() -> Self
+impl core::fmt::Debug for droidtop_agent_store::Approval
+pub fn droidtop_agent_store::Approval::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_store::Approval
+impl serde_core::ser::Serialize for droidtop_agent_store::Approval
+pub fn droidtop_agent_store::Approval::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_store::Approval
+pub fn droidtop_agent_store::Approval::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_store::Device
+pub droidtop_agent_store::Device::announced: droidtop_agent_core::proto::Announcements
+pub droidtop_agent_store::Device::announced_ms: i64
+pub droidtop_agent_store::Device::disco: core::option::Option<alloc::string::String>
+pub droidtop_agent_store::Device::id: alloc::string::String
+pub droidtop_agent_store::Device::kind: core::option::Option<droidtop_agent_core::pairing::Kind>
+pub droidtop_agent_store::Device::last_address: core::option::Option<alloc::string::String>
+pub droidtop_agent_store::Device::last_seen_ms: i64
+pub droidtop_agent_store::Device::moved: bool
+pub droidtop_agent_store::Device::name: alloc::string::String
+pub droidtop_agent_store::Device::paired_ms: i64
+pub droidtop_agent_store::Device::viewer: core::option::Option<alloc::string::String>
+impl core::clone::Clone for droidtop_agent_store::Device
+pub fn droidtop_agent_store::Device::clone(&self) -> Self
+impl core::default::Default for droidtop_agent_store::Device
+pub fn droidtop_agent_store::Device::default() -> Self
+impl core::fmt::Debug for droidtop_agent_store::Device
+pub fn droidtop_agent_store::Device::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for droidtop_agent_store::Device
+pub fn droidtop_agent_store::Device::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_store::Device
+pub fn droidtop_agent_store::Device::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_store::Dirs
+pub droidtop_agent_store::Dirs::computer: std::path::PathBuf
+pub droidtop_agent_store::Dirs::config: std::path::PathBuf
+pub droidtop_agent_store::Dirs::data: std::path::PathBuf
+impl droidtop_agent_store::Dirs
+pub fn droidtop_agent_store::Dirs::adapter_offers(&self) -> std::path::PathBuf
+pub fn droidtop_agent_store::Dirs::adapters(&self) -> std::path::PathBuf
+pub fn droidtop_agent_store::Dirs::archive(&self) -> std::path::PathBuf
+pub fn droidtop_agent_store::Dirs::identity(&self) -> std::path::PathBuf
+pub fn droidtop_agent_store::Dirs::library(&self) -> std::path::PathBuf
+pub fn droidtop_agent_store::Dirs::locate() -> core::io::error::Result<droidtop_agent_store::Dirs>
+pub fn droidtop_agent_store::Dirs::manager_games(&self) -> std::path::PathBuf
+pub fn droidtop_agent_store::Dirs::own_identity(&self) -> std::path::PathBuf
+pub fn droidtop_agent_store::Dirs::own_trust(&self) -> std::path::PathBuf
+pub fn droidtop_agent_store::Dirs::peers(&self) -> std::path::PathBuf
+pub fn droidtop_agent_store::Dirs::previous_identity(&self) -> std::path::PathBuf
+pub fn droidtop_agent_store::Dirs::rendezvous(&self) -> std::path::PathBuf
+pub fn droidtop_agent_store::Dirs::saves(&self) -> std::path::PathBuf
+pub fn droidtop_agent_store::Dirs::settings(&self) -> std::path::PathBuf
+pub fn droidtop_agent_store::Dirs::syncthing(&self) -> std::path::PathBuf
+pub fn droidtop_agent_store::Dirs::trust(&self) -> std::path::PathBuf
+impl core::clone::Clone for droidtop_agent_store::Dirs
+pub fn droidtop_agent_store::Dirs::clone(&self) -> Self
+impl core::fmt::Debug for droidtop_agent_store::Dirs
+pub fn droidtop_agent_store::Dirs::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct droidtop_agent_store::Settings
+pub droidtop_agent_store::Settings::adapters: alloc::collections::btree::map::BTreeMap<alloc::string::String, std::path::PathBuf>
+pub droidtop_agent_store::Settings::announce: droidtop_agent_core::proto::Announcements
+pub droidtop_agent_store::Settings::approved: alloc::collections::btree::map::BTreeMap<alloc::string::String, droidtop_agent_store::Approval>
+pub droidtop_agent_store::Settings::declined: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>
+pub droidtop_agent_store::Settings::disabled_folders: alloc::vec::Vec<std::path::PathBuf>
+pub droidtop_agent_store::Settings::disabled_sources: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_store::Settings::discovery_servers: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_store::Settings::game_folders: alloc::vec::Vec<std::path::PathBuf>
+pub droidtop_agent_store::Settings::launch_devices: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_store::Settings::name: core::option::Option<alloc::string::String>
+pub droidtop_agent_store::Settings::offers: alloc::collections::btree::map::BTreeMap<alloc::string::String, droidtop_agent_core::proto::Offer>
+pub droidtop_agent_store::Settings::public_endpoint: core::option::Option<alloc::string::String>
+pub droidtop_agent_store::Settings::rendezvous: bool
+pub droidtop_agent_store::Settings::rom_folders: alloc::vec::Vec<std::path::PathBuf>
+pub droidtop_agent_store::Settings::scan_minutes: u64
+pub droidtop_agent_store::Settings::share: core::option::Option<std::path::PathBuf>
+pub droidtop_agent_store::Settings::stun_servers: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_store::Settings::syncthing: bool
+impl core::clone::Clone for droidtop_agent_store::Settings
+pub fn droidtop_agent_store::Settings::clone(&self) -> Self
+impl core::cmp::PartialEq for droidtop_agent_store::Settings
+pub fn droidtop_agent_store::Settings::eq(&self, &Self) -> bool
+impl core::default::Default for droidtop_agent_store::Settings
+pub fn droidtop_agent_store::Settings::default() -> Self
+impl core::fmt::Debug for droidtop_agent_store::Settings
+pub fn droidtop_agent_store::Settings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_store::Settings
+impl serde_core::ser::Serialize for droidtop_agent_store::Settings
+pub fn droidtop_agent_store::Settings::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_store::Settings
+pub fn droidtop_agent_store::Settings::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_store::Store
+pub droidtop_agent_store::Store::changes: alloc::rcs::arc::Arc<droidtop_agent_core::sync::Pulse>
+pub droidtop_agent_store::Store::dirs: droidtop_agent_store::Dirs
+pub droidtop_agent_store::Store::key: droidtop_agent_core::keys::DeviceKey
+pub droidtop_agent_store::Store::previous: core::option::Option<droidtop_agent_core::keys::DeviceKey>
+pub droidtop_agent_store::Store::settings: std::sync::poison::mutex::Mutex<droidtop_agent_store::Settings>
+impl droidtop_agent_store::Store
+pub fn droidtop_agent_store::Store::add_device(&self, windowcast_identity::PeerId, &str, droidtop_agent_core::pairing::Kind) -> core::io::error::Result<()>
+pub fn droidtop_agent_store::Store::device_announced(&self, &windowcast_identity::PeerId, droidtop_agent_core::proto::Announcements) -> bool
+pub fn droidtop_agent_store::Store::device_disco(&self, &windowcast_identity::PeerId, &str)
+pub fn droidtop_agent_store::Store::device_name(&self, &windowcast_identity::PeerId) -> alloc::string::String
+pub fn droidtop_agent_store::Store::devices_now(&self) -> alloc::vec::Vec<droidtop_agent_store::Device>
+pub fn droidtop_agent_store::Store::edit_devices<R>(&self, impl core::ops::function::FnOnce(&mut alloc::vec::Vec<droidtop_agent_store::Device>) -> (R, bool)) -> R
+pub fn droidtop_agent_store::Store::edit_library<R>(&self, impl core::ops::function::FnOnce(&mut droidtop_agent_core::library::Library) -> (R, bool)) -> R
+pub fn droidtop_agent_store::Store::is_computer(&self, &windowcast_identity::PeerId) -> bool
+pub fn droidtop_agent_store::Store::is_trusted(&self, &windowcast_identity::PeerId) -> bool
+pub fn droidtop_agent_store::Store::library_now(&self) -> std::sync::poison::mutex::MutexGuard<'_, droidtop_agent_core::library::Library>
+pub fn droidtop_agent_store::Store::may_launch(&self, &windowcast_identity::PeerId) -> bool
+pub fn droidtop_agent_store::Store::moved(&self) -> core::option::Option<droidtop_agent_core::moved::Moved>
+pub fn droidtop_agent_store::Store::name(&self) -> alloc::string::String
+pub fn droidtop_agent_store::Store::note_launcher_marks(&self, &mut droidtop_agent_core::library::Library, droidtop_agent_core::library::Marks) -> usize
+pub fn droidtop_agent_store::Store::offers_to(&self, &windowcast_identity::PeerId) -> droidtop_agent_core::proto::Offer
+pub fn droidtop_agent_store::Store::on_current_key(&self, &windowcast_identity::PeerId)
+pub fn droidtop_agent_store::Store::open() -> core::io::error::Result<droidtop_agent_store::Store>
+pub fn droidtop_agent_store::Store::open_in(droidtop_agent_store::Dirs) -> core::io::error::Result<droidtop_agent_store::Store>
+pub fn droidtop_agent_store::Store::peer_id(&self) -> windowcast_identity::PeerId
+pub fn droidtop_agent_store::Store::reload_settings(&self)
+pub fn droidtop_agent_store::Store::remove_device(&self, &windowcast_identity::PeerId) -> core::io::error::Result<()>
+pub fn droidtop_agent_store::Store::save_settings(&self) -> core::io::error::Result<()>
+pub fn droidtop_agent_store::Store::seen(&self, &windowcast_identity::PeerId, core::option::Option<alloc::string::String>)
+pub fn droidtop_agent_store::Store::set_announce(&self, &str, core::option::Option<serde_json::value::Value>) -> core::result::Result<(), alloc::string::String>
+pub fn droidtop_agent_store::Store::set_link(&self, &str, core::option::Option<&str>) -> bool
+pub fn droidtop_agent_store::Store::set_mark(&self, &str, &str, serde_json::value::Value) -> bool
+pub fn droidtop_agent_store::Store::set_offer(&self, &str, core::option::Option<bool>, core::option::Option<bool>)
+pub fn droidtop_agent_store::Store::set_viewer(&self, &windowcast_identity::PeerId, &windowcast_identity::PeerId) -> core::io::error::Result<()>
+pub fn droidtop_agent_store::Store::syncs_contexts(&self, &windowcast_identity::PeerId) -> bool
+pub fn droidtop_agent_store::migrate(&droidtop_agent_store::Dirs, bool) -> core::io::error::Result<()>
+pub fn droidtop_agent_store::offer_for(&droidtop_agent_store::Settings, &droidtop_agent_store::Device) -> droidtop_agent_core::proto::Offer
+pub fn droidtop_agent_store::read_json<T: for<'de> serde_core::de::Deserialize<'de> + core::default::Default>(&std::path::Path) -> core::io::error::Result<T>
+pub fn droidtop_agent_store::write_json<T: serde_core::ser::Serialize>(&std::path::Path, &T) -> core::io::error::Result<()>
