@@ -161,7 +161,7 @@ jobs:
           # is built with this one, or the branch .github/users-build-ref names while the users' half has not landed
           # (the same branch name in droidtop-agent and droidtop: mytop-project/tracker#798's ci/link-change).
           named="$(cat lib/.github/users-build-ref 2>/dev/null | tr -d '[:space:]' || true)"
-          if [[ "$BRANCH" == ci/* ]] && git ls-remote --exit-code --heads https://github.com/mytop-project/droidtop "refs/heads/$BRANCH" >/dev/null; then
+          if [[ "$BRANCH" == ci/* ]] && git ls-remote --exit-code --heads https://github.com/mytop-project/oniidroid "refs/heads/$BRANCH" >/dev/null; then
             ref="$BRANCH"
           elif [[ "$named" == ci/* ]] && git ls-remote --exit-code --heads https://github.com/mytop-project/droidtop "refs/heads/$named" >/dev/null; then
             ref="$named"
@@ -170,7 +170,7 @@ jobs:
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          repository: mytop-project/droidtop
+          repository: mytop-project/oniidroid
           ref: ${{ steps.pair.outputs.ref }}
           path: droidtop
           sparse-checkout: native
