@@ -1,0 +1,11 @@
+Declare JSON decoding for the discovery regression test
+
+The loopback responder test decodes its real discovery reply through
+serde_json. Declare that existing workspace dependency for tests only;
+CI exposed the missing direct test dependency. No runtime dependency or
+resolved package version changes.
+
+Needs a rig check
+No additional rig check; test-only dependency declaration.
+
+Changelog: none

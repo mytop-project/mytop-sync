@@ -1,0 +1,17 @@
+Keep replacement pairing offers discoverable after old cleanup
+
+Add generation-owned discovery publications while preserving the existing
+setter API. Old Offering destruction now withdraws only its publication,
+even if a replacement has identical identity and address fields.
+
+Share the fallback UDP responder across overlapping offers and serialize
+last-owner shutdown with replacement creation. Previously a new offer
+could lose the UDP bind to its predecessor, then lose all responses when
+the old accept thread ended. Deterministic lease and loopback responder
+regressions cover both lifetimes; no local builds or runtime tests.
+
+Needs a rig check
+After exact-head CI, stop/restart pairing quickly and confirm the newer
+computer offer remains discoverable. Device testing remains paused.
+
+Changelog: fix

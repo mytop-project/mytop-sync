@@ -1,0 +1,16 @@
+Bound comparison I/O cancellation on Windows
+
+The real blocked-confirmation regression passed Linux and macOS but caught
+Windows retaining a receive after shutdown of a duplicated socket. Retry
+short socket timeouts inside the Read/Write adapter, preserving partial
+frame state and the existing overall answer deadline. Cancellation is
+checked between slices without restarting the pairing protocol.
+
+Keep the existing cross-platform blocked-I/O regression and identity
+commit-order tests; no local build/run. Source formatting passes.
+
+Needs a rig check
+Covered by comparison cancellation checks after all remote CI passes;
+verify Windows Stop while waiting for the other screen. Device work paused.
+
+Changelog: fix

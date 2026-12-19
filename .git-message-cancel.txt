@@ -1,0 +1,22 @@
+Make comparison confirmation cancellable before local identity commit
+
+Add an owned comparison cancellation handle which shuts down the active
+socket, including an already waiting confirmation. Order cancellation and
+local device persistence through a short mutex: cancellation wins without
+a local pin, or completed persistence returns its truthful paired result.
+Retain only a weak socket in handles so old UI state cannot keep I/O alive.
+
+Keep existing APIs source compatible and add accept_with_cancel and
+pick_with_cancel for embedders which retain ownership during startup.
+Regression tests exercise real blocked confirmation, cancellation before
+commit, and successful commit followed by cancellation. Raise the shared
+family patch version without changing dependency resolution. Source is
+formatted; remote CI only, no local builds or runtime tests.
+
+Needs a rig check
+After library and all consumer CI pass, cancel during comparison and while
+waiting for the other screen. Verify cancellation which wins stores no
+local identity, and successful pairing reports truthfully if it won first.
+Device testing remains paused.
+
+Changelog: fix
