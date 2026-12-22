@@ -1,9 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/store", "crates/pair"]
+members = ["crates/core", "crates/store", "crates/pair", "crates/apps"]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 license = "GPL-3.0-only"
 repository = "https://github.com/mytop-project/mytop-sync"
@@ -71,6 +71,9 @@ roxmltree = "0.20"
 flate2 = "1"
 plist = "1"
 if-addrs = "0.13"
+# sync-apps: reading an APK (zip, deflate only) and an app's data archive (tar).
+zip = { version = "9", default-features = false, features = ["deflate"] }
+tar = { version = "0.4", default-features = false }
 winreg = "0.52"
 windows-sys = { version = "0.59", features = ["Win32_Storage_FileSystem"] }
 

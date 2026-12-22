@@ -7,6 +7,7 @@ use std::fs;
 use std::io::{Read, Write};
 use std::path::PathBuf;
 
+use crate::apps::{AppOffer, OfferState, Outcome};
 use crate::channel::Channel;
 use crate::context::{AdapterOffer, RecordChange, Records};
 use crate::copy::{Copy, CopyFile};
@@ -80,6 +81,40 @@ pub trait Host: Send + Sync {
     fn watch(&self, _peer: &PeerId, _stream: &StreamAsk) -> Watch {
         Watch::Failed { message: "this computer cannot stream its desktop".into() }
     }
+    /// [`peer`] offers to send this device an Android app (hello feature
+    /// `apps`, crate::apps; the offer is already checked): keep it, ask the
+    /// person, and answer where it stands. The default takes no apps.
+    fn app_offered(&self, _peer: &PeerId, _offer: AppOffer) -> std::result::Result<OfferState, String> {
+        Err("this device does not take apps".into())
+    }
+    /// Where [`peer`]'s offer [`id`] stands here, with the offer itself; none
+    /// for an offer this device does not have from that peer.
+    fn app_offer_state(&self, _peer: &PeerId, _id: &str) -> Option<(OfferState, AppOffer)> {
+        None
+    }
+    /// [`peer`] withdrew its offer [`id`]: forget it and anything of it that arrived.
+    fn app_withdrawn(&self, _peer: &PeerId, _id: &str) {}
+    /// The folder [`peer`]'s accepted offers arrive in (each in a folder of
+    /// its own inside it).
+    fn app_staging(&self, _peer: &PeerId) -> std::result::Result<PathBuf, String> {
+        Err("this device does not take apps".into())
+    }
+    /// Every file of [`peer`]'s accepted [`offer`] arrived whole in
+    /// [`folder`]: install it and answer the outcome.
+    fn app_arrived(&self, _peer: &PeerId, _offer: &AppOffer, _folder: &std::path::Path) -> OfferState {
+        OfferState::Failed { message: "this device does not take apps".into() }
+    }
+    /// The offers this device keeps for [`peer`] to pull.
+    fn apps_for(&self, _peer: &PeerId) -> Vec<AppOffer> {
+        Vec::new()
+    }
+    /// One offer this device keeps for [`peer`], with the folder holding its
+    /// files under their offer names.
+    fn app_source(&self, _peer: &PeerId, _id: &str) -> Option<(AppOffer, PathBuf)> {
+        None
+    }
+    /// How [`peer`] says an offer it pulled ended there.
+    fn app_done(&self, _peer: &PeerId, _id: &str, _outcome: Outcome) {}
     fn library_pull(&self, peer: &PeerId, since: u64) -> Result<(Vec<Change>, u64)>;
     fn library_push(&self, peer: &PeerId, changes: Vec<Change>) -> Result<()>;
     /// A context's records here. [`offer`] is the adapter the plugin offers,
@@ -141,6 +176,7 @@ fn session<S: Read + Write>(
     let mut specs: HashMap<GameRef, Option<(SaveSpec, Roots)>> = HashMap::new();
     let mut known: HashMap<GameRef, Manifest> = HashMap::new();
     let mut incoming: Option<(GameRef, crate::gamecopy::Incoming)> = None;
+    let mut app_incoming: Option<crate::apps::Incoming> = None;
     // What the device said it reads, in its hello: a library change kind it
     // does not know is never sent to it (crate::library::LINK_FEATURE).
     let mut reads_links = false;
@@ -274,6 +310,61 @@ fn session<S: Read + Write>(
                 Ok(()) => host.announce(&peer, values).map(|values| Response::Announced { values }),
                 Err(why) => Err(Error::Protocol(why)),
             },
+            Request::AppOffer { offer } => match offer.check() {
+                Ok(()) => host.app_offered(&peer, offer).map(|state| Response::AppOfferState { state }).map_err(Error::Protocol),
+                Err(e) => Err(e),
+            },
+            Request::AppOfferState { id } => match host.app_offer_state(&peer, &id) {
+                Some((state, _)) => Ok(Response::AppOfferState { state }),
+                None => Err(Error::Protocol("this device has no such app offer".into())),
+            },
+            Request::AppOfferWithdraw { id } => {
+                if app_incoming.as_ref().is_some_and(|inc| inc.offer.id == id) {
+                    app_incoming = None;
+                }
+                host.app_withdrawn(&peer, &id);
+                Ok(Response::Ok)
+            }
+            Request::AppPutStart { id } => match host.app_offer_state(&peer, &id) {
+                Some((OfferState::Accepted, offer)) => match host.app_staging(&peer) {
+                    Ok(parent) => crate::apps::Incoming::start(peer.clone(), offer, &parent).map(|(inc, have)| {
+                        app_incoming = Some(inc);
+                        Response::AppPutHave { have }
+                    }),
+                    Err(why) => Err(Error::Protocol(why)),
+                },
+                Some(_) => Err(Error::Protocol("that app offer has not been accepted".into())),
+                None => Err(Error::Protocol("this device has no such app offer".into())),
+            },
+            Request::AppFilePut { id, path } => match &app_incoming {
+                // The file follows whatever happens; a refusal comes after it.
+                Some(inc) if inc.offer.id == id => inc.receive(ch, &path).map(|()| Response::Ok),
+                _ => crate::apps::skip_file(ch).and(Err(Error::Protocol("no app is being sent".into()))),
+            },
+            Request::AppPutFinish { id } => match app_incoming.take() {
+                Some(inc) if inc.offer.id == id => {
+                    inc.finish().map(|(offer, folder)| Response::AppOfferState { state: host.app_arrived(&peer, &offer, &folder) })
+                }
+                other => {
+                    app_incoming = other;
+                    Err(Error::Protocol("no app is being sent".into()))
+                }
+            },
+            Request::AppOffers => Ok(Response::AppOffers { offers: host.apps_for(&peer) }),
+            Request::AppFileGet { id, path, offset } => match host.app_source(&peer, &id) {
+                Some((offer, folder)) if offer.files.iter().any(|f| f.path == path) => {
+                    match crate::apps::send_file(ch, &folder.join(&path), &path, offset, &mut |_| {}) {
+                        Ok(()) => continue,
+                        Err(e) => Err(e),
+                    }
+                }
+                Some(_) => Err(Error::Protocol(format!("{path} is not in that app offer"))),
+                None => Err(Error::Protocol("this device keeps no such app offer for you".into())),
+            },
+            Request::AppOfferDone { id, outcome } => {
+                host.app_done(&peer, &id, outcome);
+                Ok(Response::Ok)
+            }
             Request::ContextPull { context, adapter } => {
                 host.context_pull(&context, adapter.as_ref()).map(|records| Response::Context { records })
             }

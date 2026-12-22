@@ -8,6 +8,7 @@
 //! from a background coroutine. No async runtime to carry on the handheld.
 
 pub mod accept;
+pub mod apps;
 pub mod cert;
 pub mod channel;
 pub mod client;

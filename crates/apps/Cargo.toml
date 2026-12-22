@@ -1,0 +1,24 @@
+[package]
+name = "sync-apps"
+description = "Android apps following the person between paired devices: offers kept on disk, the data archive, reading an APK, and ATL on Linux"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "sync_apps"
+path = "src/lib.rs"
+
+[dependencies]
+droidtop-agent-core = { package = "sync-core", path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+dirs.workspace = true
+# Reading an APK (a zip): its manifest, its native libraries and its v1 signature files. Deflate only.
+zip.workspace = true
+# An app's data as it travels (src/data.rs): a plain tar.
+tar.workspace = true

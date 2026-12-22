@@ -173,6 +173,51 @@ pub enum Request {
     Announce {
         values: Announcements,
     },
+    /// An Android app this device offers to send (hello feature `apps`,
+    /// crate::apps): the other device asks its person and answers
+    /// [`Response::AppOfferState`].
+    AppOffer {
+        offer: crate::apps::AppOffer,
+    },
+    /// Where an offer this device made stands on the other device.
+    AppOfferState {
+        id: String,
+    },
+    /// This device withdraws an offer it made; the other forgets it.
+    AppOfferWithdraw {
+        id: String,
+    },
+    /// An accepted offer's files are coming: the other device answers
+    /// [`Response::AppPutHave`].
+    AppPutStart {
+        id: String,
+    },
+    /// One file of an accepted offer follows, as an `app_file` header, its
+    /// pieces, an empty message and a `digest`.
+    AppFilePut {
+        id: String,
+        path: String,
+    },
+    /// Every file has been sent: check them and install. The other device
+    /// answers [`Response::AppOfferState`] with the outcome.
+    AppPutFinish {
+        id: String,
+    },
+    /// The offers the other device keeps for this one (the pull flow).
+    AppOffers,
+    /// One file of an offer the other device keeps for this one, from
+    /// [`offset`]; the reply is an `app_file` header, the rest of the file,
+    /// an empty message and a `digest`.
+    AppFileGet {
+        id: String,
+        path: String,
+        offset: u64,
+    },
+    /// How an offer the other device kept ended here; it forgets it then.
+    AppOfferDone {
+        id: String,
+        outcome: crate::apps::Outcome,
+    },
     Bye,
 }
 
@@ -360,6 +405,25 @@ pub enum Response {
     /// The answering device's own announcements.
     Announced {
         values: Announcements,
+    },
+    /// Where an app offer stands (crate::apps).
+    AppOfferState {
+        state: crate::apps::OfferState,
+    },
+    /// Per file of an accepted offer, how much is already here: its size
+    /// when it is whole, else the bytes it holds.
+    AppPutHave {
+        have: Vec<u64>,
+    },
+    /// The offers kept for the device that asked.
+    AppOffers {
+        offers: Vec<crate::apps::AppOffer>,
+    },
+    /// A file of an offer: its whole size and the offset its pieces start at.
+    AppFile {
+        path: String,
+        size: u64,
+        offset: u64,
     },
 }
 

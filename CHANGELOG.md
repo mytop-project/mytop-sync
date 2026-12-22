@@ -5,6 +5,16 @@ All notable changes to mytop-sync. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.4.0]
+
+### Added
+- Android apps follow the person between paired devices (docs/APPS.md; mytop-project/tracker#1012, convergence step C2). `sync-core`'s new `apps` module: the offer (`AppOffer`, checked by `AppOffer::check`), its states (`OfferState`, `Outcome`), the push flow (`apps::offer`, `apps::state`, `apps::push`, `apps::withdraw`) and the pull flow (`apps::offers`, `apps::pull`, `apps::done`), with resumable file transfer checked against the SHA-256 each offer names. Hello feature `apps`.
+- `Host` gains `app_offered`, `app_offer_state`, `app_withdrawn`, `app_staging`, `app_arrived`, `apps_for`, `app_source` and `app_done`, each with a default that takes no apps, so a host that does nothing new is unchanged.
+- New crate `sync-apps`: offers on disk (`store`), an app's data as one archive (`data`), an APK's package, version, signers and ABIs read without Android (`apk`), and Android apps run by ATL on Linux (`atl`).
+
+### Changed (breaking)
+- `Request` gains `AppOffer`, `AppOfferState`, `AppOfferWithdraw`, `AppPutStart`, `AppFilePut`, `AppPutFinish`, `AppOffers`, `AppFileGet` and `AppOfferDone`; `Response` gains `AppOfferState`, `AppPutHave`, `AppOffers` and `AppFile`. A program that matches every variant must handle them. A device built on 0.3 answers an app message with a protocol error: check for the `apps` hello feature first.
+
 ## [0.3.0]
 
 ### Added
