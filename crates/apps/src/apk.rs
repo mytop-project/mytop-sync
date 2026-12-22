@@ -50,7 +50,7 @@ pub fn read(path: &Path) -> Result<ApkInfo, ApkError> {
     let mut v1_blocks = Vec::new();
     for i in 0..zip.len() {
         let entry = zip.by_index(i)?;
-        let name = entry.name().to_string();
+        let name = entry.name()?.to_string();
         if let Some(rest) = name.strip_prefix("lib/") {
             if let Some((abi, file)) = rest.split_once('/') {
                 if !abi.is_empty() && file.ends_with(".so") && crate::is_abi_name(abi) {

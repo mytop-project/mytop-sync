@@ -327,7 +327,7 @@ fn session<S: Read + Write>(
             }
             Request::AppPutStart { id } => match host.app_offer_state(&peer, &id) {
                 Some((OfferState::Accepted, offer)) => match host.app_staging(&peer) {
-                    Ok(parent) => crate::apps::Incoming::start(peer.clone(), offer, &parent).map(|(inc, have)| {
+                    Ok(parent) => crate::apps::Incoming::start(peer, offer, &parent).map(|(inc, have)| {
                         app_incoming = Some(inc);
                         Response::AppPutHave { have }
                     }),
