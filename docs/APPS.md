@@ -102,8 +102,9 @@ Per platform:
 - **Lavender and Lilac (ATL):** `internal/` is `<base>/<package>_/` and `external/` is
   `<base>/<package>_/Android/data/<package>/`. Read and written as the user. When data comes, the app's current data
   folder is moved aside as `<base>/<package>_.before-<ms>` and kept. The app must not be running.
-- **OniiDroid:** Android does not let one app read or write another app's data, so OniiDroid offers and accepts
-  data only where root is available through Shizuku/Sui (tracker #394). Without it, "App only".
+- **OniiDroid:** Android does not let one app read or write another app's data, and OniiDroid's handheld features
+  never need root (its AGENTS.md, "Non-root first"), so OniiDroid sends only the app, and from an offer that carries
+  data it installs only the app and says so.
 
 ## Checks before installing (receiving side)
 
