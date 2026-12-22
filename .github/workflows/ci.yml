@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -53,6 +53,24 @@ jobs:
         run: |
           cargo clippy -p sync-core --features net-remote --all-targets -- -D warnings
           cargo test -p sync-core --features net-remote --no-fail-fast
+
+  # macOS is checked but never blocks a release (Mech, 2026-12-22): this job is left out of release's needs, so a
+  # missing macOS runner or a macOS-only failure shows here without holding a version back.
+  test-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --keep-going -- -D warnings
+      - name: Test
+        if: success() || failure()
+        run: cargo test --workspace --no-fail-fast
 
   # The oldest Rust these crates support, rust-version in Cargo.toml: Pythia builds them with Ubuntu's rustc-1.91, as
   # Launchpad does. The checked-in Cargo.lock is resolved for stable, so this resolves one the way a consumer's would:
