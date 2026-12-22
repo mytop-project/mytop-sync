@@ -1,0 +1,137 @@
+pub mod sync_apps
+pub use sync_apps::AppFile
+pub use sync_apps::AppOffer
+pub use sync_apps::OfferState
+pub use sync_apps::Outcome
+pub mod sync_apps::apk
+pub enum sync_apps::apk::ApkError
+pub sync_apps::apk::ApkError::Io(core::io::error::Error)
+pub sync_apps::apk::ApkError::Manifest(alloc::string::String)
+pub sync_apps::apk::ApkError::Zip(zip::result::ZipError)
+impl core::convert::From<core::io::error::Error> for sync_apps::apk::ApkError
+pub fn sync_apps::apk::ApkError::from(core::io::error::Error) -> Self
+impl core::convert::From<zip::result::ZipError> for sync_apps::apk::ApkError
+pub fn sync_apps::apk::ApkError::from(zip::result::ZipError) -> Self
+impl core::error::Error for sync_apps::apk::ApkError
+pub fn sync_apps::apk::ApkError::source(&self) -> core::option::Option<&(dyn core::error::Error + 'static)>
+impl core::fmt::Debug for sync_apps::apk::ApkError
+pub fn sync_apps::apk::ApkError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sync_apps::apk::ApkError
+pub fn sync_apps::apk::ApkError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct sync_apps::apk::ApkInfo
+pub sync_apps::apk::ApkInfo::abis: alloc::vec::Vec<alloc::string::String>
+pub sync_apps::apk::ApkInfo::package: alloc::string::String
+pub sync_apps::apk::ApkInfo::signers: alloc::vec::Vec<alloc::string::String>
+pub sync_apps::apk::ApkInfo::version_code: u64
+pub sync_apps::apk::ApkInfo::version_name: core::option::Option<alloc::string::String>
+impl core::clone::Clone for sync_apps::apk::ApkInfo
+pub fn sync_apps::apk::ApkInfo::clone(&self) -> Self
+impl core::cmp::Eq for sync_apps::apk::ApkInfo
+impl core::cmp::PartialEq for sync_apps::apk::ApkInfo
+pub fn sync_apps::apk::ApkInfo::eq(&self, &Self) -> bool
+impl core::default::Default for sync_apps::apk::ApkInfo
+pub fn sync_apps::apk::ApkInfo::default() -> Self
+impl core::fmt::Debug for sync_apps::apk::ApkInfo
+pub fn sync_apps::apk::ApkInfo::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for sync_apps::apk::ApkInfo
+pub fn sync_apps::apk::read(&std::path::Path) -> core::result::Result<sync_apps::apk::ApkInfo, sync_apps::apk::ApkError>
+pub mod sync_apps::atl
+pub struct sync_apps::atl::Atl
+pub sync_apps::atl::Atl::applications: std::path::PathBuf
+pub sync_apps::atl::Atl::base: std::path::PathBuf
+pub sync_apps::atl::Atl::program: std::path::PathBuf
+impl sync_apps::atl::Atl
+pub fn sync_apps::atl::Atl::app(&self, &str) -> core::option::Option<sync_apps::atl::InstalledApp>
+pub fn sync_apps::atl::Atl::data_dir(&self, &str) -> std::path::PathBuf
+pub fn sync_apps::atl::Atl::external_dir(&self, &str) -> std::path::PathBuf
+pub fn sync_apps::atl::Atl::from_env() -> sync_apps::atl::Atl
+pub fn sync_apps::atl::Atl::install(&self, &droidtop_agent_core::apps::AppOffer, &std::path::Path) -> core::result::Result<sync_apps::atl::Installed, alloc::string::String>
+pub fn sync_apps::atl::Atl::installed(&self) -> alloc::vec::Vec<sync_apps::atl::InstalledApp>
+pub fn sync_apps::atl::Atl::label(&self, &str) -> core::option::Option<alloc::string::String>
+pub fn sync_apps::atl::Atl::make_offer(&self, &str, bool, &std::path::Path, i64) -> core::result::Result<droidtop_agent_core::apps::AppOffer, alloc::string::String>
+pub fn sync_apps::atl::Atl::refusal(&self, &droidtop_agent_core::apps::AppOffer) -> core::option::Option<alloc::string::String>
+impl core::clone::Clone for sync_apps::atl::Atl
+pub fn sync_apps::atl::Atl::clone(&self) -> Self
+impl core::fmt::Debug for sync_apps::atl::Atl
+pub fn sync_apps::atl::Atl::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct sync_apps::atl::Installed
+pub sync_apps::atl::Installed::package: alloc::string::String
+pub sync_apps::atl::Installed::previous_data: core::option::Option<std::path::PathBuf>
+impl core::clone::Clone for sync_apps::atl::Installed
+pub fn sync_apps::atl::Installed::clone(&self) -> Self
+impl core::cmp::Eq for sync_apps::atl::Installed
+impl core::cmp::PartialEq for sync_apps::atl::Installed
+pub fn sync_apps::atl::Installed::eq(&self, &Self) -> bool
+impl core::fmt::Debug for sync_apps::atl::Installed
+pub fn sync_apps::atl::Installed::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for sync_apps::atl::Installed
+pub struct sync_apps::atl::InstalledApp
+pub sync_apps::atl::InstalledApp::abis: alloc::vec::Vec<alloc::string::String>
+pub sync_apps::atl::InstalledApp::apk: std::path::PathBuf
+pub sync_apps::atl::InstalledApp::apk_bytes: u64
+pub sync_apps::atl::InstalledApp::label: alloc::string::String
+pub sync_apps::atl::InstalledApp::package: alloc::string::String
+pub sync_apps::atl::InstalledApp::signers: alloc::vec::Vec<alloc::string::String>
+pub sync_apps::atl::InstalledApp::version_code: u64
+pub sync_apps::atl::InstalledApp::version_name: core::option::Option<alloc::string::String>
+impl core::clone::Clone for sync_apps::atl::InstalledApp
+pub fn sync_apps::atl::InstalledApp::clone(&self) -> Self
+impl core::cmp::Eq for sync_apps::atl::InstalledApp
+impl core::cmp::PartialEq for sync_apps::atl::InstalledApp
+pub fn sync_apps::atl::InstalledApp::eq(&self, &Self) -> bool
+impl core::fmt::Debug for sync_apps::atl::InstalledApp
+pub fn sync_apps::atl::InstalledApp::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for sync_apps::atl::InstalledApp
+pub fn sync_apps::atl::runnable_abis() -> &'static [&'static str]
+pub fn sync_apps::atl::runs_here(&[alloc::string::String]) -> bool
+pub fn sync_apps::atl::same_signer(&[alloc::string::String], &[alloc::string::String]) -> core::option::Option<bool>
+pub mod sync_apps::data
+pub const sync_apps::data::LEFT_OUT: &[&str]
+pub fn sync_apps::data::export(&std::path::Path, core::option::Option<&std::path::Path>, &std::path::Path) -> core::io::error::Result<u64>
+pub fn sync_apps::data::import(&std::path::Path, &std::path::Path, &std::path::Path) -> core::io::error::Result<u64>
+pub mod sync_apps::store
+pub struct sync_apps::store::Kept
+pub sync_apps::store::Kept::at_ms: i64
+pub sync_apps::store::Kept::offer: droidtop_agent_core::apps::AppOffer
+pub sync_apps::store::Kept::peer: alloc::string::String
+pub sync_apps::store::Kept::peer_name: alloc::string::String
+pub sync_apps::store::Kept::state: droidtop_agent_core::apps::OfferState
+impl sync_apps::store::Kept
+pub fn sync_apps::store::Kept::state_at(&self, i64) -> droidtop_agent_core::apps::OfferState
+impl core::clone::Clone for sync_apps::store::Kept
+pub fn sync_apps::store::Kept::clone(&self) -> Self
+impl core::cmp::Eq for sync_apps::store::Kept
+impl core::cmp::PartialEq for sync_apps::store::Kept
+pub fn sync_apps::store::Kept::eq(&self, &Self) -> bool
+impl core::fmt::Debug for sync_apps::store::Kept
+pub fn sync_apps::store::Kept::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for sync_apps::store::Kept
+impl serde_core::ser::Serialize for sync_apps::store::Kept
+pub fn sync_apps::store::Kept::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sync_apps::store::Kept
+pub fn sync_apps::store::Kept::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct sync_apps::store::Store
+impl sync_apps::store::Store
+pub fn sync_apps::store::Store::answer(&self, &str, bool) -> core::result::Result<sync_apps::store::Kept, alloc::string::String>
+pub fn sync_apps::store::Store::finish_outgoing(&self, &windowcast_identity::PeerId, &str, droidtop_agent_core::apps::Outcome)
+pub fn sync_apps::store::Store::incoming(&self) -> alloc::vec::Vec<sync_apps::store::Kept>
+pub fn sync_apps::store::Store::incoming_from(&self, &windowcast_identity::PeerId, &str) -> core::option::Option<sync_apps::store::Kept>
+pub fn sync_apps::store::Store::incoming_one(&self, &str) -> core::option::Option<sync_apps::store::Kept>
+pub fn sync_apps::store::Store::keep_outgoing(&self, &windowcast_identity::PeerId, &str, droidtop_agent_core::apps::AppOffer) -> core::io::error::Result<()>
+pub fn sync_apps::store::Store::new_outgoing_files(&self, &str) -> core::io::error::Result<std::path::PathBuf>
+pub fn sync_apps::store::Store::open(impl core::convert::Into<std::path::PathBuf>) -> core::io::error::Result<sync_apps::store::Store>
+pub fn sync_apps::store::Store::outgoing(&self) -> alloc::vec::Vec<sync_apps::store::Kept>
+pub fn sync_apps::store::Store::outgoing_for(&self, &windowcast_identity::PeerId) -> alloc::vec::Vec<droidtop_agent_core::apps::AppOffer>
+pub fn sync_apps::store::Store::outgoing_source(&self, &windowcast_identity::PeerId, &str) -> core::option::Option<(droidtop_agent_core::apps::AppOffer, std::path::PathBuf)>
+pub fn sync_apps::store::Store::prune(&self)
+pub fn sync_apps::store::Store::root(&self) -> &std::path::Path
+pub fn sync_apps::store::Store::set_incoming(&self, &str, droidtop_agent_core::apps::OfferState)
+pub fn sync_apps::store::Store::set_outgoing(&self, &str, droidtop_agent_core::apps::OfferState)
+pub fn sync_apps::store::Store::staging(&self) -> std::path::PathBuf
+pub fn sync_apps::store::Store::take_offer(&self, &windowcast_identity::PeerId, &str, droidtop_agent_core::apps::AppOffer, bool) -> core::result::Result<droidtop_agent_core::apps::OfferState, alloc::string::String>
+pub fn sync_apps::store::Store::withdraw(&self, &windowcast_identity::PeerId, &str)
+pub const sync_apps::store::KEEP_FINISHED_MS: i64
+pub const sync_apps::store::MAX_WAITING_PER_DEVICE: usize
+pub fn sync_apps::store::now_ms() -> i64
+pub fn sync_apps::is_abi_name(&str) -> bool
+pub fn sync_apps::running(&str) -> bool

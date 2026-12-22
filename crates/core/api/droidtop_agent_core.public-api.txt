@@ -20,6 +20,127 @@ pub fn droidtop_agent_core::accept::Waiting<'a>::accept(&self) -> core::result::
 pub fn droidtop_agent_core::accept::Waiting<'a>::new(&'a std::net::tcp::TcpListener, &'a droidtop_agent_core::accept::Cancel, core::option::Option<std::time::Instant>) -> core::io::error::Result<droidtop_agent_core::accept::Waiting<'a>>
 impl core::ops::drop::Drop for droidtop_agent_core::accept::Waiting<'_>
 pub fn droidtop_agent_core::accept::Waiting<'_>::drop(&mut self)
+pub mod droidtop_agent_core::apps
+pub enum droidtop_agent_core::apps::OfferState
+pub droidtop_agent_core::apps::OfferState::Accepted
+pub droidtop_agent_core::apps::OfferState::Declined
+pub droidtop_agent_core::apps::OfferState::Expired
+pub droidtop_agent_core::apps::OfferState::Failed
+pub droidtop_agent_core::apps::OfferState::Failed::message: alloc::string::String
+pub droidtop_agent_core::apps::OfferState::Installed
+pub droidtop_agent_core::apps::OfferState::Waiting
+impl droidtop_agent_core::apps::OfferState
+pub fn droidtop_agent_core::apps::OfferState::is_final(&self) -> bool
+impl core::clone::Clone for droidtop_agent_core::apps::OfferState
+pub fn droidtop_agent_core::apps::OfferState::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::apps::OfferState
+impl core::cmp::PartialEq for droidtop_agent_core::apps::OfferState
+pub fn droidtop_agent_core::apps::OfferState::eq(&self, &Self) -> bool
+impl core::convert::From<droidtop_agent_core::apps::Outcome> for droidtop_agent_core::apps::OfferState
+pub fn droidtop_agent_core::apps::OfferState::from(droidtop_agent_core::apps::Outcome) -> Self
+impl core::fmt::Debug for droidtop_agent_core::apps::OfferState
+pub fn droidtop_agent_core::apps::OfferState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::apps::OfferState
+impl serde_core::ser::Serialize for droidtop_agent_core::apps::OfferState
+pub fn droidtop_agent_core::apps::OfferState::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::apps::OfferState
+pub fn droidtop_agent_core::apps::OfferState::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub enum droidtop_agent_core::apps::Outcome
+pub droidtop_agent_core::apps::Outcome::Declined
+pub droidtop_agent_core::apps::Outcome::Failed
+pub droidtop_agent_core::apps::Outcome::Failed::message: alloc::string::String
+pub droidtop_agent_core::apps::Outcome::Installed
+impl core::clone::Clone for droidtop_agent_core::apps::Outcome
+pub fn droidtop_agent_core::apps::Outcome::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::apps::Outcome
+impl core::cmp::PartialEq for droidtop_agent_core::apps::Outcome
+pub fn droidtop_agent_core::apps::Outcome::eq(&self, &Self) -> bool
+impl core::convert::From<droidtop_agent_core::apps::Outcome> for droidtop_agent_core::apps::OfferState
+pub fn droidtop_agent_core::apps::OfferState::from(droidtop_agent_core::apps::Outcome) -> Self
+impl core::fmt::Debug for droidtop_agent_core::apps::Outcome
+pub fn droidtop_agent_core::apps::Outcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::apps::Outcome
+impl serde_core::ser::Serialize for droidtop_agent_core::apps::Outcome
+pub fn droidtop_agent_core::apps::Outcome::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::apps::Outcome
+pub fn droidtop_agent_core::apps::Outcome::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::apps::AppFile
+pub droidtop_agent_core::apps::AppFile::path: alloc::string::String
+pub droidtop_agent_core::apps::AppFile::sha256: alloc::string::String
+pub droidtop_agent_core::apps::AppFile::size: u64
+impl core::clone::Clone for droidtop_agent_core::apps::AppFile
+pub fn droidtop_agent_core::apps::AppFile::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::apps::AppFile
+impl core::cmp::PartialEq for droidtop_agent_core::apps::AppFile
+pub fn droidtop_agent_core::apps::AppFile::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::apps::AppFile
+pub fn droidtop_agent_core::apps::AppFile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::apps::AppFile
+impl serde_core::ser::Serialize for droidtop_agent_core::apps::AppFile
+pub fn droidtop_agent_core::apps::AppFile::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::apps::AppFile
+pub fn droidtop_agent_core::apps::AppFile::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::apps::AppOffer
+pub droidtop_agent_core::apps::AppOffer::abis: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_core::apps::AppOffer::files: alloc::vec::Vec<droidtop_agent_core::apps::AppFile>
+pub droidtop_agent_core::apps::AppOffer::id: alloc::string::String
+pub droidtop_agent_core::apps::AppOffer::label: alloc::string::String
+pub droidtop_agent_core::apps::AppOffer::made_ms: i64
+pub droidtop_agent_core::apps::AppOffer::package: alloc::string::String
+pub droidtop_agent_core::apps::AppOffer::signers: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_core::apps::AppOffer::version_code: u64
+pub droidtop_agent_core::apps::AppOffer::version_name: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::apps::AppOffer::with_data: bool
+impl droidtop_agent_core::apps::AppOffer
+pub fn droidtop_agent_core::apps::AppOffer::bytes(&self) -> u64
+pub fn droidtop_agent_core::apps::AppOffer::check(&self) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::apps::AppOffer::expired(&self, i64) -> bool
+impl core::clone::Clone for droidtop_agent_core::apps::AppOffer
+pub fn droidtop_agent_core::apps::AppOffer::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::apps::AppOffer
+impl core::cmp::PartialEq for droidtop_agent_core::apps::AppOffer
+pub fn droidtop_agent_core::apps::AppOffer::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::apps::AppOffer
+pub fn droidtop_agent_core::apps::AppOffer::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::apps::AppOffer
+impl serde_core::ser::Serialize for droidtop_agent_core::apps::AppOffer
+pub fn droidtop_agent_core::apps::AppOffer::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::apps::AppOffer
+pub fn droidtop_agent_core::apps::AppOffer::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct droidtop_agent_core::apps::Incoming
+pub droidtop_agent_core::apps::Incoming::offer: droidtop_agent_core::apps::AppOffer
+pub droidtop_agent_core::apps::Incoming::part: std::path::PathBuf
+pub droidtop_agent_core::apps::Incoming::peer: windowcast_identity::PeerId
+pub droidtop_agent_core::apps::Incoming::target: std::path::PathBuf
+impl droidtop_agent_core::apps::Incoming
+pub fn droidtop_agent_core::apps::Incoming::finish(self) -> droidtop_agent_core::error::Result<(droidtop_agent_core::apps::AppOffer, std::path::PathBuf)>
+pub fn droidtop_agent_core::apps::Incoming::receive<S: alloc::io::read::Read + core::io::write::Write>(&self, &mut droidtop_agent_core::channel::Channel<S>, &str) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::apps::Incoming::start(windowcast_identity::PeerId, droidtop_agent_core::apps::AppOffer, &std::path::Path) -> droidtop_agent_core::error::Result<(droidtop_agent_core::apps::Incoming, alloc::vec::Vec<u64>)>
+pub const droidtop_agent_core::apps::BASE_APK: &str
+pub const droidtop_agent_core::apps::DATA_TAR: &str
+pub const droidtop_agent_core::apps::FEATURE: &str
+pub const droidtop_agent_core::apps::OFFER_LIFETIME_MS: i64
+pub const droidtop_agent_core::apps::PART: &str
+pub trait droidtop_agent_core::apps::Progress
+pub fn droidtop_agent_core::apps::Progress::progress(&mut self, u64, u64)
+impl<F: core::ops::function::FnMut(u64, u64)> droidtop_agent_core::apps::Progress for F
+pub fn F::progress(&mut self, u64, u64)
+pub fn droidtop_agent_core::apps::describe_file(&std::path::Path, &str) -> droidtop_agent_core::error::Result<droidtop_agent_core::apps::AppFile>
+pub fn droidtop_agent_core::apps::done<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &str, droidtop_agent_core::apps::Outcome) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::apps::is_file_name(&str) -> bool
+pub fn droidtop_agent_core::apps::is_id(&str) -> bool
+pub fn droidtop_agent_core::apps::is_package(&str) -> bool
+pub fn droidtop_agent_core::apps::new_id() -> alloc::string::String
+pub fn droidtop_agent_core::apps::offer<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::apps::AppOffer) -> droidtop_agent_core::error::Result<droidtop_agent_core::apps::OfferState>
+pub fn droidtop_agent_core::apps::offers<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>) -> droidtop_agent_core::error::Result<alloc::vec::Vec<droidtop_agent_core::apps::AppOffer>>
+pub fn droidtop_agent_core::apps::pull<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::apps::AppOffer, &std::path::Path, &mut dyn droidtop_agent_core::apps::Progress) -> droidtop_agent_core::error::Result<std::path::PathBuf>
+pub fn droidtop_agent_core::apps::push<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::apps::AppOffer, &std::path::Path, &mut dyn droidtop_agent_core::apps::Progress) -> droidtop_agent_core::error::Result<droidtop_agent_core::apps::OfferState>
+pub fn droidtop_agent_core::apps::receive_into<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &std::path::Path, &droidtop_agent_core::apps::AppFile, &mut dyn core::ops::function::FnMut(u64)) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::apps::send_file<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &std::path::Path, &str, u64, &mut dyn core::ops::function::FnMut(u64)) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::apps::skip_file<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::apps::state<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &str) -> droidtop_agent_core::error::Result<droidtop_agent_core::apps::OfferState>
+pub fn droidtop_agent_core::apps::whole(&std::path::Path, &droidtop_agent_core::apps::AppFile) -> bool
+pub fn droidtop_agent_core::apps::withdraw<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &str) -> droidtop_agent_core::error::Result<()>
 pub mod droidtop_agent_core::cert
 pub fn droidtop_agent_core::cert::certificate(&droidtop_agent_core::keys::DeviceKey) -> droidtop_agent_core::error::Result<rustls_pki_types::CertificateDer<'static>>
 pub fn droidtop_agent_core::cert::client_config(&droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId) -> droidtop_agent_core::error::Result<rustls::client::client_conn::ClientConfig>
@@ -914,6 +1035,27 @@ pub fn droidtop_agent_core::proto::Launch::deserialize<__D>(__D) -> core::result
 pub enum droidtop_agent_core::proto::Request
 pub droidtop_agent_core::proto::Request::Announce
 pub droidtop_agent_core::proto::Request::Announce::values: droidtop_agent_core::proto::Announcements
+pub droidtop_agent_core::proto::Request::AppFileGet
+pub droidtop_agent_core::proto::Request::AppFileGet::id: alloc::string::String
+pub droidtop_agent_core::proto::Request::AppFileGet::offset: u64
+pub droidtop_agent_core::proto::Request::AppFileGet::path: alloc::string::String
+pub droidtop_agent_core::proto::Request::AppFilePut
+pub droidtop_agent_core::proto::Request::AppFilePut::id: alloc::string::String
+pub droidtop_agent_core::proto::Request::AppFilePut::path: alloc::string::String
+pub droidtop_agent_core::proto::Request::AppOffer
+pub droidtop_agent_core::proto::Request::AppOffer::offer: droidtop_agent_core::apps::AppOffer
+pub droidtop_agent_core::proto::Request::AppOfferDone
+pub droidtop_agent_core::proto::Request::AppOfferDone::id: alloc::string::String
+pub droidtop_agent_core::proto::Request::AppOfferDone::outcome: droidtop_agent_core::apps::Outcome
+pub droidtop_agent_core::proto::Request::AppOfferState
+pub droidtop_agent_core::proto::Request::AppOfferState::id: alloc::string::String
+pub droidtop_agent_core::proto::Request::AppOfferWithdraw
+pub droidtop_agent_core::proto::Request::AppOfferWithdraw::id: alloc::string::String
+pub droidtop_agent_core::proto::Request::AppOffers
+pub droidtop_agent_core::proto::Request::AppPutFinish
+pub droidtop_agent_core::proto::Request::AppPutFinish::id: alloc::string::String
+pub droidtop_agent_core::proto::Request::AppPutStart
+pub droidtop_agent_core::proto::Request::AppPutStart::id: alloc::string::String
 pub droidtop_agent_core::proto::Request::Bye
 pub droidtop_agent_core::proto::Request::ContextCopyGet
 pub droidtop_agent_core::proto::Request::ContextCopyGet::context: alloc::string::String
@@ -981,6 +1123,16 @@ pub fn droidtop_agent_core::proto::Request::deserialize<__D>(__D) -> core::resul
 pub enum droidtop_agent_core::proto::Response
 pub droidtop_agent_core::proto::Response::Announced
 pub droidtop_agent_core::proto::Response::Announced::values: droidtop_agent_core::proto::Announcements
+pub droidtop_agent_core::proto::Response::AppFile
+pub droidtop_agent_core::proto::Response::AppFile::offset: u64
+pub droidtop_agent_core::proto::Response::AppFile::path: alloc::string::String
+pub droidtop_agent_core::proto::Response::AppFile::size: u64
+pub droidtop_agent_core::proto::Response::AppOfferState
+pub droidtop_agent_core::proto::Response::AppOfferState::state: droidtop_agent_core::apps::OfferState
+pub droidtop_agent_core::proto::Response::AppOffers
+pub droidtop_agent_core::proto::Response::AppOffers::offers: alloc::vec::Vec<droidtop_agent_core::apps::AppOffer>
+pub droidtop_agent_core::proto::Response::AppPutHave
+pub droidtop_agent_core::proto::Response::AppPutHave::have: alloc::vec::Vec<u64>
 pub droidtop_agent_core::proto::Response::Context
 pub droidtop_agent_core::proto::Response::Context::records: droidtop_agent_core::context::Records
 pub droidtop_agent_core::proto::Response::ContextApplied
@@ -1267,6 +1419,14 @@ pub fn droidtop_agent_core::savesync::utc_stamp(std::time::SystemTime) -> alloc:
 pub mod droidtop_agent_core::server
 pub trait droidtop_agent_core::server::Host: core::marker::Send + core::marker::Sync
 pub fn droidtop_agent_core::server::Host::announce(&self, &windowcast_identity::PeerId, droidtop_agent_core::proto::Announcements) -> droidtop_agent_core::error::Result<droidtop_agent_core::proto::Announcements>
+pub fn droidtop_agent_core::server::Host::app_arrived(&self, &windowcast_identity::PeerId, &droidtop_agent_core::apps::AppOffer, &std::path::Path) -> droidtop_agent_core::apps::OfferState
+pub fn droidtop_agent_core::server::Host::app_done(&self, &windowcast_identity::PeerId, &str, droidtop_agent_core::apps::Outcome)
+pub fn droidtop_agent_core::server::Host::app_offer_state(&self, &windowcast_identity::PeerId, &str) -> core::option::Option<(droidtop_agent_core::apps::OfferState, droidtop_agent_core::apps::AppOffer)>
+pub fn droidtop_agent_core::server::Host::app_offered(&self, &windowcast_identity::PeerId, droidtop_agent_core::apps::AppOffer) -> core::result::Result<droidtop_agent_core::apps::OfferState, alloc::string::String>
+pub fn droidtop_agent_core::server::Host::app_source(&self, &windowcast_identity::PeerId, &str) -> core::option::Option<(droidtop_agent_core::apps::AppOffer, std::path::PathBuf)>
+pub fn droidtop_agent_core::server::Host::app_staging(&self, &windowcast_identity::PeerId) -> core::result::Result<std::path::PathBuf, alloc::string::String>
+pub fn droidtop_agent_core::server::Host::app_withdrawn(&self, &windowcast_identity::PeerId, &str)
+pub fn droidtop_agent_core::server::Host::apps_for(&self, &windowcast_identity::PeerId) -> alloc::vec::Vec<droidtop_agent_core::apps::AppOffer>
 pub fn droidtop_agent_core::server::Host::archive_dir(&self, &droidtop_agent_core::proto::GameRef) -> std::path::PathBuf
 pub fn droidtop_agent_core::server::Host::context_copy(&self, &str) -> droidtop_agent_core::error::Result<droidtop_agent_core::copy::Copy>
 pub fn droidtop_agent_core::server::Host::context_copy_put(&self, &str, u64, droidtop_agent_core::context::Records, alloc::vec::Vec<droidtop_agent_core::copy::CopyFile>) -> droidtop_agent_core::error::Result<(u64, core::option::Option<alloc::string::String>)>
