@@ -134,7 +134,13 @@ impl Store {
         if waiting >= MAX_WAITING_PER_DEVICE {
             return Err("too many app offers from that device are waiting".into());
         }
-        let state = if accepting { OfferState::Waiting } else { OfferState::Declined };
+        let state = if !accepting {
+            OfferState::Declined
+        } else if offer.expired(now) {
+            OfferState::Expired
+        } else {
+            OfferState::Waiting
+        };
         let kept = Kept { offer, peer: who, peer_name: peer_name.to_string(), state: state.clone(), at_ms: now };
         write_kept(&dir, &kept).map_err(|e| e.to_string())?;
         Ok(state)
