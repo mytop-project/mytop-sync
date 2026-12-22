@@ -96,7 +96,13 @@ jobs:
           last="$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null || true)"
           if [ -z "$last" ]; then echo "nothing released yet; nothing to compare"; exit 0; fi
           echo "comparing with $last"
-          cargo semver-checks check-release --workspace --baseline-rev "$last"
+          # A crate the last release did not have yet has nothing to be compatible with: it is left out until released.
+          new=()
+          for manifest in crates/*/Cargo.toml; do
+            name="$(sed -n 's/^name = "\(.*\)"$/\1/p' "$manifest" | head -1)"
+            git cat-file -e "$last:$manifest" 2>/dev/null || { echo "$name is new since $last"; new+=(--exclude "$name"); }
+          done
+          cargo semver-checks check-release --workspace "${new[@]}" --baseline-rev "$last"
 
   # droidtop-agent, built and tested with mytop-sync taken from this commit (scripts/with-this-library.sh).
   droidtop-agent:
