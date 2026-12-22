@@ -22,7 +22,7 @@ if ! grep -q "$url" Cargo.lock; then
     exit 0
 fi
 args=(); names=()
-for spec in sync-core:crates/core sync-store:crates/store sync-pair:crates/pair; do
+for spec in sync-core:crates/core sync-store:crates/store sync-pair:crates/pair sync-apps:crates/apps; do
     name="${spec%%:*}"; path="${spec#*:}"
     grep -q "^name = \"$name\"$" Cargo.lock || continue
     args+=(--config "patch.\"$url\".$name.path=\"$here/$path\"")
