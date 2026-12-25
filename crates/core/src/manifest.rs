@@ -89,6 +89,24 @@ pub fn build(files: Vec<(String, PathBuf)>, known: &Manifest) -> Manifest {
     out
 }
 
+/// Build a synchronization manifest without silently translating I/O
+/// errors into deletions or trusting a prior size/mtime as proof of content.
+pub fn checked(files: Vec<(String, PathBuf)>) -> crate::Result<Manifest> {
+    let mut out = Manifest::new();
+    for (name, path) in files {
+        let mut file = crate::saves::open_file(&path)?;
+        let meta = file.metadata()?;
+        let mtime_ms = time_ms(meta.modified()?);
+        let sha256 = hash_reader(&mut file)?;
+        let after = file.metadata()?;
+        if after.len() != meta.len() || after.modified()? != meta.modified()? { return Err(crate::error::protocol("save changed while it was being scanned; try again after closing the game")); }
+        if out.insert(key(&name), FileEntry { name, size: meta.len(), mtime_ms, sha256 }).is_some() {
+            return Err(crate::error::protocol("save manifest contains duplicate paths"));
+        }
+    }
+    Ok(out)
+}
+
 /// Whether two manifests hold the same files with the same contents.
 pub fn same(a: &Manifest, b: &Manifest) -> bool {
     a.len() == b.len() && a.iter().all(|(k, e)| b.get(k).is_some_and(|o| o.sha256 == e.sha256))

@@ -107,10 +107,6 @@ pub fn read_set(share: &dyn Share, req: &ShareSaveRequest) -> Result<Option<Stor
     Ok(Some(serde_json::from_slice(&bytes)?))
 }
 
-fn manifest_of(set: &StoredSet) -> Manifest {
-    manifest::from_entries(set.files.iter().map(|f| f.entry.clone()).collect())
-}
-
 fn load_baseline(path: &Path) -> Option<Manifest> {
     let entries: Vec<FileEntry> = serde_json::from_slice(&fs::read(path).ok()?).ok()?;
     Some(manifest::from_entries(entries))
@@ -135,9 +131,9 @@ fn now_ms() -> i64 {
 /// the baseline both last agreed on.
 pub fn sync_with_share(share: &dyn Share, req: &ShareSaveRequest) -> Result<Outcome> {
     let baseline = load_baseline(req.baseline_path);
-    let here = manifest::build(saves::collect(req.spec, req.roots), baseline.as_ref().unwrap_or(&Manifest::new()));
+    let here = manifest::checked(saves::collect_checked(req.spec, req.roots)?)?;
     let stored = read_set(share, req)?;
-    let there = stored.as_ref().map(manifest_of).unwrap_or_default();
+    let there = match stored.as_ref() { Some(s) => crate::savesync::checked_entries(req.spec, &s.files.iter().map(|f| f.entry.clone()).collect::<Vec<_>>())?, None => Manifest::new() };
     let there_device = stored.as_ref().map(|s| s.device.clone()).unwrap_or_else(|| "the share".into());
     let plan = match (decide(&here, &there, baseline.as_ref()), req.choice) {
         // No set on the share is not "the share removed every file": this device's set goes there.
@@ -225,7 +221,8 @@ fn pull(
     keep: bool,
 ) -> Result<u64> {
     if keep {
-        keep_copy(here.values().filter_map(|e| Some((e.name.clone(), saves::local_path(&e.name, req.roots)?))), req.archive_dir, req.name)?;
+        let originals = here.values().map(|e| Ok((e.name.clone(), saves::local_path(&e.name, req.roots).ok_or_else(|| protocol("unsafe kept-copy source"))?))).collect::<Result<Vec<_>>>()?;
+        keep_copy(originals.into_iter(), req.archive_dir, req.name)?;
     }
     let dir = game_dir(&req.game);
     let blobs: std::collections::BTreeMap<String, &str> =

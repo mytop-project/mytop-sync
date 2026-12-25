@@ -12,7 +12,7 @@ use crate::context::{AdapterOffer, RecordChange, Records};
 use crate::copy::{Copy, CopyFile};
 use crate::keys::PeerId;
 use crate::library::Change;
-use crate::manifest::{self, Manifest};
+use crate::manifest;
 use crate::proto::{check_announcements, Announcements, GameRef, Launch, Offer, Request, Response, StreamAsk, Watch, NOT_OFFERED};
 use crate::saves::{self, Roots, SaveSpec};
 use crate::savesync::{entry_from, keep_copy, receive_file, send_reader};
@@ -185,8 +185,6 @@ fn session<S: Read + Write>(
     synced: &mut HashMap<GameRef, Synced>,
 ) -> Result<()> {
     let peer = ch.peer();
-    let mut specs: HashMap<GameRef, Option<(SaveSpec, Roots)>> = HashMap::new();
-    let mut known: HashMap<GameRef, Manifest> = HashMap::new();
     let mut incoming: Option<(GameRef, crate::gamecopy::Incoming)> = None;
     let mut app_incoming: Option<crate::apps::Incoming> = None;
     // What the device said it reads, in its hello: a library change kind it
@@ -209,7 +207,7 @@ fn session<S: Read + Write>(
             ch.send_json(&refusal)?;
             continue;
         }
-        let mut spec_of = |game: &GameRef| specs.entry(game.clone()).or_insert_with(|| host.saves(game)).clone();
+        let spec_of = |game: &GameRef| host.saves(game);
         let reply = match request {
             Request::Bye => return Ok(()),
             Request::Hello { disco, features: theirs, .. } => {
@@ -233,12 +231,8 @@ fn session<S: Read + Write>(
             Request::LibraryPush { changes } => host.library_push(&peer, changes).map(|()| Response::Ok),
             Request::SaveSpec { game } => Ok(Response::SaveSpec { spec: spec_of(&game).map(|(s, _)| s) }),
             Request::SaveManifest { game } => match spec_of(&game) {
-                Some((spec, roots)) => {
-                    let m = manifest::build(saves::collect(&spec, &roots), known.get(&game).unwrap_or(&Manifest::new()));
-                    let files = m.values().cloned().collect();
-                    known.insert(game, m);
-                    Ok(Response::Manifest { files })
-                }
+                Some((spec, roots)) => saves::collect_checked(&spec, &roots).and_then(manifest::checked)
+                    .map(|m| Response::Manifest { files: m.into_values().collect() }),
                 None => Ok(Response::Manifest { files: Vec::new() }),
             },
             Request::FileGet { game, name } => match spec_of(&game) {
@@ -432,24 +426,15 @@ fn refusal(host: &dyn Host, peer: &PeerId, request: &Request) -> Option<Response
 
 /// Returns how many files it removed.
 fn apply(host: &dyn Host, game: &GameRef, spec: &SaveSpec, roots: &Roots, remove: &[String], archive: bool) -> Result<usize> {
-    // This computer's changed set is overwritten: it keeps it as its own copy first.
+    let listed = saves::collect_checked(spec, roots)?;
+    let current = manifest::checked(listed.clone())?;
+    // Reject the whole invalid deletion list before preserving or mutating.
+    if remove.iter().any(|name| !spec.matches(name)) {
+        return Err(crate::error::protocol("save deletion is outside the approved specification"));
+    }
     if archive {
-        keep_copy(saves::collect(spec, roots).into_iter(), &host.archive_dir(game), &host.name())?;
+        keep_copy(listed.into_iter(), &host.archive_dir(game), &host.name())?;
     }
-    let mut removed = 0;
-    for name in remove {
-        if !spec.matches(name) {
-            continue;
-        }
-        if let Some((token, _)) = saves::parse_name(name) {
-            if !roots.contains_key(token) { continue; }
-            let path = saves::local_path(name, roots).ok_or_else(|| crate::error::protocol("unsafe save deletion destination"))?;
-            match saves::remove_file(&path) {
-                Ok(()) => removed += 1,
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => return Err(e.into()),
-            }
-        }
-    }
-    Ok(removed)
+    crate::savesync::apply_received_files(spec, roots, &[], remove)?;
+    Ok(remove.iter().filter(|name| current.contains_key(&manifest::key(name))).count())
 }

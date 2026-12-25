@@ -495,7 +495,7 @@ fn peer_save_operations_refuse_links_and_leave_outside_files_untouched() {
         ch.send_json(&Request::SaveApply { game: game.clone(), archive: false, remove: vec!["<winAppData>/Game/escaped/sentinel.sav".into(), "<winAppData>/Game/direct.sav".into()] }).unwrap();
         let _: Response = ch.recv_json().unwrap();
         ch.send_json(&Request::SaveManifest { game: game.clone() }).unwrap();
-        assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Manifest { files } if files.is_empty()));
+        assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Error { .. }));
     });
     assert_eq!(fs::read(outside.join("sentinel.sav")).unwrap(), b"private sentinel");
     assert!(game_dir.join("direct.sav").is_symlink());
@@ -579,6 +579,7 @@ fn configured_root_replaced_by_link_is_not_followed() {
     r.insert("<base>".into(), root);
     let spec = SaveSpec { patterns: vec!["<base>/private.sav".into()] };
     assert!(saves::collect(&spec, &r).is_empty());
+    assert!(saves::collect_checked(&spec, &r).is_err());
     assert!(saves::local_path("<base>/private.sav", &r).is_none());
     r.insert("<base>".into(), outside);
     assert_eq!(saves::collect(&spec, &r).len(), 1);
@@ -601,5 +602,92 @@ fn checked_restore_refuses_outside_spec_before_writing_any_save() {
     fs::remove_file(copy.join("winAppData/Other.sav")).unwrap();
     assert_eq!(savesync::restore_copy_checked(&copy, &r, &spec).unwrap(), 1);
     assert_eq!(fs::read(r["<winAppData>"].join("Game/allowed.sav")).unwrap(), b"save");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_failed_scan_does_not_look_like_a_save_deletion() {
+    use std::os::unix::fs::symlink;
+    let dir = temp("scan-refusal");
+    let pc_roots = roots(&dir.join("pc"));
+    let hh_roots = roots(&dir.join("hh"));
+    let p = pc_roots["<winAppData>"].join("Game");
+    let h = hh_roots["<winAppData>"].join("Game");
+    fs::create_dir_all(&p).unwrap();
+    fs::write(p.join("saved"), b"original").unwrap();
+    let host = Box::leak(Box::new(TestHost {
+        roots: pc_roots, archive: dir.join("archive"), library: Mutex::new(Library::default()),
+        records: Mutex::new(Records::new()), app_running: false, synced: Mutex::new(Vec::new()), adapters: dir.join("adapters"),
+    }));
+    let state = dir.join("state");
+    fs::create_dir_all(&state).unwrap();
+    assert!(matches!(sync(host, &hh_roots, &state, None), Outcome::Copied { .. }));
+    assert_eq!(fs::read(h.join("saved")).unwrap(), b"original");
+    fs::remove_file(h.join("saved")).unwrap();
+    let external = dir.join("external");
+    fs::write(&external, b"outside").unwrap();
+    symlink(&external, h.join("saved")).unwrap();
+    session(host, |ch| {
+        let req = SaveSyncRequest { game: GameRef { key: "steam:1".into(), title: "Game".into() },
+            roots: &hh_roots, baseline_path: &state.join("baseline.json"), archive_dir: &state.join("archive"), name: "HH", computer: "PC", choice: None };
+        assert!(savesync::sync(ch, &req).is_err());
+    });
+    assert_eq!(fs::read(p.join("saved")).unwrap(), b"original");
+    assert_eq!(fs::read(&external).unwrap(), b"outside");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn mailbox_set_preflights_paths_and_keeps_conflicts_without_temp_links() {
+    use std::os::unix::fs::symlink;
+    use droidtop_agent_core::manifest::FileEntry;
+    use sha2::{Digest, Sha256};
+    let dir = temp("mailbox-checked");
+    let r = roots(&dir);
+    let root = &r["<winAppData>"];
+    fs::create_dir_all(root.join("Game")).unwrap();
+    let external = dir.join("external");
+    fs::write(&external, b"outside").unwrap();
+    fs::write(root.join("Game/old.sav"), b"old").unwrap();
+    symlink(&external, root.join("Game/linked.sav")).unwrap();
+    let spec = SaveSpec { patterns: vec!["<winAppData>/Game".into()] };
+    let bytes = b"set";
+    let entry = |name: &str| FileEntry { name: name.into(), size: bytes.len() as u64, mtime_ms: 3000,
+        sha256: format!("{:x}", Sha256::digest(bytes)) };
+    let files = vec![(entry("<winAppData>/Game/new.sav"), bytes.as_slice()), (entry("<winAppData>/Game/linked.sav"), bytes.as_slice())];
+    assert!(savesync::apply_received_files(&spec, &r, &files, &["<winAppData>/Game/old.sav".into()]).is_err());
+    assert!(!root.join("Game/new.sav").exists());
+    assert_eq!(fs::read(root.join("Game/old.sav")).unwrap(), b"old");
+    assert_eq!(fs::read(&external).unwrap(), b"outside");
+    let duplicates = vec![(entry("<winAppData>/Game/new.sav"), bytes.as_slice()), (entry("<winAppData>/Game/NEW.sav"), bytes.as_slice())];
+    assert!(savesync::apply_received_files(&spec, &r, &duplicates, &[]).is_err());
+    let archive = dir.join("archive");
+    savesync::keep_received_copy(&spec, &files, &archive, "peer").unwrap();
+    assert_eq!(fs::read(archive.join("copies/peer/winAppData/Game/linked.sav")).unwrap(), bytes);
+    let valid = vec![(entry("<winAppData>/Game/new.sav"), bytes.as_slice())];
+    savesync::apply_received_files(&spec, &r, &valid, &["<winAppData>/Game/old.sav".into()]).unwrap();
+    assert_eq!(fs::read(root.join("Game/new.sav")).unwrap(), bytes);
+    assert!(!root.join("Game/old.sav").exists());
+    assert_eq!(fs::read(&external).unwrap(), b"outside");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn save_scan_and_remote_manifest_reject_aliased_directories() {
+    use droidtop_agent_core::{saves, manifest::FileEntry};
+    let dir = temp("case-alias");
+    let r = roots(&dir);
+    let root = &r["<winAppData>"];
+    fs::create_dir_all(root.join("Game/Foo")).unwrap();
+    fs::create_dir_all(root.join("Game/foo")).unwrap();
+    fs::write(root.join("Game/Foo/a.sav"), b"a").unwrap();
+    fs::write(root.join("Game/foo/b.sav"), b"b").unwrap();
+    let spec = SaveSpec { patterns: vec!["<winAppData>/Game".into()] };
+    assert!(saves::collect_checked(&spec, &r).is_err());
+    let entry = |name: &str| FileEntry { name: name.into(), size: 1, mtime_ms: 0, sha256: "0".repeat(64) };
+    assert!(savesync::checked_entries(&spec, &[entry("<winAppData>/Game/Foo/a.sav"), entry("<winAppData>/Game/foo/b.sav")]).is_err());
     fs::remove_dir_all(dir).unwrap();
 }

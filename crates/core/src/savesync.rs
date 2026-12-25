@@ -229,6 +229,8 @@ fn sync_inner<S: Read + Write>(ch: &mut Channel<S>, req: &SaveSyncRequest, expec
         Some((approved, max)) => {
             let mut files = Vec::new();
             for name in &approved.patterns {
+                let (token, _) = saves::parse_name(name).ok_or_else(|| protocol("invalid approved save name"))?;
+                saves::directory(req.roots.get(token).ok_or_else(|| protocol("approved save root is not configured"))?, false)?;
                 let path = saves::local_path(name, req.roots).ok_or_else(|| protocol("unsafe approved save location"))?;
                 match saves::open_file(&path) {
                     Ok(file) => {
@@ -241,10 +243,9 @@ fn sync_inner<S: Read + Write>(ch: &mut Channel<S>, req: &SaveSyncRequest, expec
             }
             files
         }
-        None => saves::collect(&spec, req.roots),
+        None => saves::collect_checked(&spec, req.roots)?,
     };
-    let empty = Manifest::new();
-    let here = manifest::build(listed, if expected.is_some() { &empty } else { baseline.as_ref().unwrap_or(&empty) });
+    let here = manifest::checked(listed)?;
     let there = match ask(ch, &Request::SaveManifest { game: req.game.clone() })? {
         Response::Manifest { files, .. } => {
             if let Some((_, max)) = expected {
@@ -253,7 +254,7 @@ fn sync_inner<S: Read + Write>(ch: &mut Channel<S>, req: &SaveSyncRequest, expec
                     return Err(protocol("peer manifest exceeds the approved save file specification"));
                 }
             }
-            manifest::from_entries(files.into_iter().filter(|f| allowed(&f.name)).collect())
+            checked_entries(&spec, &files)?
         },
         other => return Err(protocol(format!("expected a manifest, got {other:?}"))),
     };
@@ -330,8 +331,11 @@ pub fn post_via(share: &dyn Share, key: &DeviceKey, to: &PeerId, game: &GameRef,
     };
     let mut files = Vec::new();
     let mut contents = Vec::new();
-    for (name, path) in saves::collect(&spec, roots) {
-        let (Ok(bytes), Ok(mtime_ms)) = (saves::read_file(&path), manifest::mtime_ms(&path)) else { continue };
+    for (name, path) in saves::collect_checked(&spec, roots)? {
+        let mut file = saves::open_file(&path)?;
+        let mtime_ms = manifest::time_ms(file.metadata()?.modified()?);
+        let mut bytes = Vec::new();
+        file.read_to_end(&mut bytes)?;
         files.push(FileEntry { name, size: bytes.len() as u64, mtime_ms, sha256: crate::hex::encode(&Sha256::digest(&bytes)) });
         contents.push(bytes);
     }
@@ -358,7 +362,8 @@ fn pull<S: Read + Write>(
     base: &mut Manifest,
 ) -> Result<u64> {
     if keep {
-        keep_copy(here.values().filter_map(|e| Some((e.name.clone(), saves::local_path(&e.name, req.roots)?))), req.archive_dir, req.name)?;
+        let originals = here.values().map(|e| Ok((e.name.clone(), saves::local_path(&e.name, req.roots).ok_or_else(|| protocol("unsafe kept-copy source"))?))).collect::<Result<Vec<_>>>()?;
+        keep_copy(originals.into_iter(), req.archive_dir, req.name)?;
     }
     let mut bytes = 0;
     for entry in changed {
@@ -494,6 +499,83 @@ pub fn receive_file<S: Read + Write>(ch: &mut Channel<S>, file: &FileEntry, targ
     result
 }
 
+/// Validate the complete remote or archived set before using it as a
+/// baseline or mutating local saves. A duplicate or overlapping canonical
+/// path must never collapse into a different manifest.
+pub fn checked_entries(spec: &SaveSpec, files: &[FileEntry]) -> Result<Manifest> {
+    let mut out = Manifest::new();
+    let mut folders = std::collections::BTreeMap::new();
+    for file in files {
+        let name = manifest::key(&file.name);
+        if !spec.matches(&file.name) || file.sha256.len() != 64 || !file.sha256.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) ||
+            out.insert(name, file.clone()).is_some() {
+            return Err(protocol("save manifest contains an invalid or duplicate file"));
+        }
+        for (i, _) in file.name.match_indices('/') {
+            let prefix = &file.name[..i];
+            if folders.insert(manifest::key(prefix), prefix).is_some_and(|other| other != prefix) {
+                return Err(protocol("save manifest contains ambiguous directory case aliases"));
+            }
+        }
+    }
+    for key in out.keys() {
+        for (i, _) in key.match_indices('/') {
+            if out.contains_key(&key[..i]) { return Err(protocol("save manifest overlaps a file and folder")); }
+        }
+    }
+    Ok(out)
+}
+
+fn checked_payload(spec: &SaveSpec, files: &[(FileEntry, &[u8])]) -> Result<Manifest> {
+    let manifest = checked_entries(spec, &files.iter().map(|(f, _)| f.clone()).collect::<Vec<_>>())?;
+    for (entry, bytes) in files {
+        if entry.size != bytes.len() as u64 || crate::hex::encode(&Sha256::digest(bytes)) != entry.sha256 {
+            return Err(protocol(format!("{} arrived damaged", entry.name)));
+        }
+    }
+    Ok(manifest)
+}
+
+/// Applies an already authorized complete mailbox set without following links
+/// or opening a predictable existing temporary file. Every path and payload
+/// is checked before the first write. The caller retains the prior snapshot
+/// and resolves conflicts using the authenticated baseline.
+pub fn apply_received_files(spec: &SaveSpec, roots: &Roots, files: &[(FileEntry, &[u8])], remove: &[String]) -> Result<()> {
+    let incoming = checked_payload(spec, files)?;
+    let mut targets = Vec::with_capacity(files.len());
+    let mut deletions = Vec::with_capacity(remove.len());
+    for (entry, bytes) in files {
+        let (token, _) = saves::parse_name(&entry.name).ok_or_else(|| protocol("invalid save name"))?;
+        saves::directory(roots.get(token).ok_or_else(|| protocol("save root is not configured"))?, false)?;
+        let target = saves::local_path(&entry.name, roots).ok_or_else(|| protocol("unsafe save destination"))?;
+        targets.push((target, entry, *bytes));
+    }
+    let mut unique = std::collections::BTreeSet::new();
+    for name in remove {
+        let key = manifest::key(name);
+        if !spec.matches(name) || incoming.contains_key(&key) || !unique.insert(key) { return Err(protocol("invalid save deletion")); }
+        let (token, _) = saves::parse_name(name).ok_or_else(|| protocol("invalid save deletion"))?;
+        saves::directory(roots.get(token).ok_or_else(|| protocol("save root is not configured"))?, false)?;
+        let target = saves::local_path(name, roots).ok_or_else(|| protocol("unsafe save deletion destination"))?;
+        deletions.push(target);
+    }
+    for (target, entry, bytes) in targets {
+        saves::write_file(&target, |out| -> Result<()> {
+            out.write_all(bytes)?;
+            out.set_modified(manifest::system_time(entry.mtime_ms))?;
+            Ok(())
+        })?;
+    }
+    for path in deletions {
+        match saves::remove_file(&path) {
+            Ok(()) => {},
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {},
+            Err(e) => return Err(e.into()),
+        }
+    }
+    Ok(())
+}
+
 /// UTC as `20261008T224500Z`, for archive folder names.
 pub fn utc_stamp(now: SystemTime) -> String {
     let secs = now.duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64;
@@ -534,6 +616,30 @@ pub fn keep_copy(files: impl Iterator<Item = (String, PathBuf)>, archive_dir: &P
     if files.is_empty() {
         return Ok(());
     }
+    let dest = prepare_copy_dir(archive_dir, device)?;
+    write_set(files, &dest)
+}
+
+/// Store an authenticated conflicting incoming save set directly into its
+/// kept-copy directory. No ambient per-PID temporary path is involved.
+pub fn keep_received_copy(spec: &SaveSpec, files: &[(FileEntry, &[u8])], archive_dir: &Path, device: &str) -> Result<()> {
+    checked_payload(spec, files)?;
+    if files.is_empty() { return Ok(()); }
+    let dest = prepare_copy_dir(archive_dir, device)?;
+    for (entry, bytes) in files {
+        let (token, parts) = saves::parse_name(&entry.name).ok_or_else(|| protocol("invalid archive save name"))?;
+        let mut target = dest.join(token.trim_matches(['<', '>']));
+        target.extend(parts);
+        saves::write_file(&target, |out| -> Result<()> {
+            out.write_all(bytes)?;
+            out.set_modified(manifest::system_time(entry.mtime_ms))?;
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
+
+fn prepare_copy_dir(archive_dir: &Path, device: &str) -> Result<PathBuf> {
     let dest = copy_dir(archive_dir, device);
     let archive = saves::directory(archive_dir, true)?;
     let copies = saves::directory(&archive_dir.join("copies"), true)?;
@@ -557,7 +663,7 @@ pub fn keep_copy(files: impl Iterator<Item = (String, PathBuf)>, archive_dir: &P
         let _ = saves::write_file(&older.join("device.txt"), |f| f.write_all(device.as_bytes()));
         prune(archive_dir)?;
     }
-    write_set(files, &dest)
+    Ok(dest)
 }
 
 /// The files of a kept copy, as canonical names (`<winAppData>/Game/slot.sav`)

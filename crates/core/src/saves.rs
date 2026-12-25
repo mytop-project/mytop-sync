@@ -161,6 +161,62 @@ pub fn collect(spec: &SaveSpec, roots: &Roots) -> Vec<(String, PathBuf)> {
     found.into_values().collect()
 }
 
+/// A save scan used for synchronization must distinguish a genuinely
+/// absent matching file from an inaccessible, ambiguous or unsafe path.
+/// In particular a symlink, inaccessible root or interrupted scan is
+/// never translated into an empty manifest (and therefore deletions).
+pub fn collect_checked(spec: &SaveSpec, roots: &Roots) -> crate::Result<Vec<(String, PathBuf)>> {
+    let mut found = BTreeMap::new();
+    for pattern in &spec.patterns {
+        let (token, parts) = split(pattern).ok_or_else(|| crate::error::protocol("invalid save template"))?;
+        let root = roots.get(token).ok_or_else(|| crate::error::protocol(format!("save root {token} is not configured on this device")))?;
+        let handle = directory(root, false)?;
+        checked_walk(&handle, root, &parts, token, 0, &mut found)?;
+    }
+    Ok(found.into_values().collect())
+}
+
+fn checked_walk(
+    dir: &Dir, path: &Path, pattern: &[String], prefix: &str, depth: usize,
+    found: &mut BTreeMap<String, (String, PathBuf)>,
+) -> crate::Result<()> {
+    use crate::error::protocol;
+    if depth > MAX_DEPTH { return Err(protocol("save scan exceeded its depth limit")); }
+    let first = pattern.first().map(String::as_str);
+    if first == Some("**") { checked_walk(dir, path, &pattern[1..], prefix, depth, found)?; }
+    let mut names = std::collections::BTreeSet::new();
+    for entry in dir.entries()? {
+        let entry = entry?;
+        let name = entry.file_name().into_string().map_err(|_| protocol("save directory contains a non-UTF-8 name"))?;
+        // Staging files are never part of a save set.
+        if name.to_lowercase().ends_with(PART_SUFFIX) { continue; }
+        let kind = entry.file_type()?;
+        let recursive = first == Some("**");
+        let matched = first.is_none() || recursive || first.is_some_and(|p| glob(p, &name));
+        if !matched { continue; }
+        if !names.insert(name.to_lowercase()) { return Err(protocol("save scan found ambiguous case aliases")); }
+        if !safe_component(&name) { return Err(protocol("save scan found an invalid path component")); }
+        let child = format!("{prefix}/{name}");
+        let local = path.join(&name);
+        if kind.is_dir() {
+            let next = if recursive || first.is_none() { pattern } else { &pattern[1..] };
+            checked_walk(&dir.open_dir_nofollow(&name)?, &local, next, &child, depth + 1, found)?;
+        } else if kind.is_file() {
+            if !recursive && (first.is_none() || pattern.len() == 1) {
+                let key = child.to_lowercase();
+                if let Some((old, old_path)) = found.get(&key) {
+                    if old != &child || old_path != &local { return Err(protocol("save scan found ambiguous case aliases")); }
+                } else {
+                    found.insert(key, (child, local));
+                }
+            }
+        } else {
+            return Err(protocol(format!("unsafe or inaccessible save path: {child}")));
+        }
+    }
+    Ok(())
+}
+
 fn walk(dir: &Path, parts: &[String], name: String, depth: usize, found: &mut BTreeMap<String, (String, PathBuf)>) {
     if depth > MAX_DEPTH {
         return;
