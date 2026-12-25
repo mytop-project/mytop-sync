@@ -5,6 +5,16 @@ All notable changes to mytop-sync. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.5.0]
+
+### Changed (breaking)
+- The game-copy receiver keeps private staging and verification state. Construct an `Incoming` through its constructor instead of with a struct literal. Existing `start`, `receive` and `finish` calls keep their signatures. The paired server binds a partial copy to the authenticated peer, game and exact version manifest; unbound partials made by old versions or mismatched manifests are refused rather than reused. Move those partials aside or explicitly discard them before retrying. No wire-message shape changes.
+
+### Fixed
+- Game transfers no longer follow a symlink or open a non-regular file in the source or staged copy. Paths are resolved through open directory handles, and manifests reject duplicate/case-aliased paths, file/directory overlaps and size overflow.
+- The selected destination must exist and have space for the remaining data; completed targets are never replaced. Transfers keep their partial files outside the installed game folder and hold an exclusive lock. Linux, Android and macOS publish with an atomic no-replace rename.
+- All staged files, including files or prefixes from an interrupted transfer, must pass a full SHA-256 check and the source manifest must remain unchanged through completion. Verified transfers reuse valid partial bytes, report progress and preserve installed versions.
+
 ## [0.4.0]
 
 ### Added

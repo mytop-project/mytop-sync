@@ -15,7 +15,16 @@
 //! one file at a time, in [`CHUNK`] pieces from an offset, followed by the
 //! whole file's SHA-256, which the receiver checks against its own.
 
-use std::fs::{self, File, OpenOptions};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs::File;
+use std::io;
+use std::sync::Mutex;
+
+#[cfg(unix)]
+use cap_fs_ext::OpenOptionsSyncExt;
+use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
+use cap_std::ambient_authority;
+use cap_std::fs::{Dir, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Component, Path, PathBuf};
 
@@ -23,6 +32,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::channel::Channel;
+use crate::keys::PeerId;
 use crate::manifest;
 use crate::proto::{GameRef, Request, Response, CHUNK};
 use crate::{error::protocol, hex, Error, Result};
@@ -52,7 +62,9 @@ pub struct GameFolder {
 
 impl GameFolder {
     pub fn bytes(&self) -> u64 {
-        self.files.iter().map(|f| f.size).sum()
+        // Callers display this total before validating an untrusted manifest.
+        // Transfer admission separately rejects overflow rather than saturating.
+        self.files.iter().fold(0u64, |total, f| total.saturating_add(f.size))
     }
 }
 
@@ -60,8 +72,8 @@ impl GameFolder {
 /// drive, no `..`, no empty part.
 pub fn safe_relative(path: &str) -> bool {
     !path.is_empty()
-        && !path.contains('\\')
-        && !path.contains('\0')
+        && !path.contains(['\\', ':', '\0'])
+        && path.split('/').all(|part| !part.is_empty() && part != "." && part != "..")
         && Path::new(path).components().all(|c| matches!(c, Component::Normal(_)))
 }
 
@@ -75,30 +87,150 @@ pub fn safe_folder_name(name: &str) -> bool {
 /// game's own files, not what they point at).
 pub fn describe(root: &Path, version: Option<String>) -> Result<GameFolder> {
     let name = root.file_name().map(|n| n.to_string_lossy().into_owned()).ok_or_else(|| protocol("a game folder with no name"))?;
+    let root = source_dir(root)?;
     let mut files = Vec::new();
-    walk(root, root, &mut files)?;
+    walk(&root, "", &mut files, false)?;
     files.sort_by(|a, b| a.path.cmp(&b.path));
-    Ok(GameFolder { name, version, files })
+    let folder = GameFolder { name, version, files };
+    validate_manifest(&folder)?;
+    Ok(folder)
 }
 
-fn walk(root: &Path, dir: &Path, out: &mut Vec<GameFile>) -> Result<()> {
-    for entry in fs::read_dir(dir)? {
+fn source_dir(path: &Path) -> Result<Dir> {
+    let parent = path.parent().ok_or_else(|| protocol("a game folder has no parent"))?;
+    let name = path.file_name().ok_or_else(|| protocol("a game folder has no name"))?;
+    let parent = if parent.as_os_str().is_empty() { Path::new(".") } else { parent };
+    Ok(Dir::open_ambient_dir(parent, ambient_authority())?.open_dir_nofollow(name)?)
+}
+
+/// Walk through directory handles, not paths that could be redirected while we open a file.
+fn walk(dir: &Dir, prefix: &str, out: &mut Vec<GameFile>, strict: bool) -> Result<()> {
+    for entry in dir.entries()? {
         let entry = entry?;
+        let name = entry.file_name().into_string().map_err(|_| protocol("a file name is not valid UTF-8"))?;
+        let rel = if prefix.is_empty() { name.clone() } else { format!("{prefix}/{name}") };
         let kind = entry.file_type()?;
-        let path = entry.path();
-        if kind.is_symlink() {
-            continue;
-        }
         if kind.is_dir() {
-            walk(root, &path, out)?;
+            walk(&dir.open_dir_nofollow(&name)?, &rel, out, strict)?;
         } else if kind.is_file() {
-            let rel = path.strip_prefix(root).map_err(|_| protocol("a file outside its folder"))?;
-            let rel = rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/");
-            let meta = entry.metadata()?;
-            out.push(GameFile { path: rel, size: meta.len(), mtime_ms: manifest::mtime_ms(&path)? });
+            let file = open_regular(dir, &name, false, false)?;
+            let meta = file.metadata()?;
+            let modified = meta
+                .modified()?
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis() as i64)
+                .unwrap_or_else(|e| -(e.duration().as_millis() as i64));
+            out.push(GameFile { path: rel, size: meta.len(), mtime_ms: modified });
+        } else if strict {
+            return Err(protocol("a staged copy contains a link or another unsupported file"));
         }
     }
     Ok(())
+}
+
+/// Reject aliases between files and directories, duplicate file names, and totals that overflow.
+fn validate_manifest(folder: &GameFolder) -> Result<u64> {
+    let mut files = BTreeSet::new();
+    let mut dirs = BTreeMap::new();
+    let mut total = 0u64;
+    for f in &folder.files {
+        if !safe_relative(&f.path) {
+            return Err(protocol(format!("{} is not a path inside a game's folder", f.path)));
+        }
+        let key = f.path.to_lowercase();
+        if !files.insert(key.clone()) || dirs.contains_key(&key) {
+            return Err(protocol("a game manifest names the same path more than once"));
+        }
+        // Compare the original component spelling, too: case-insensitive destinations must
+        // not merge two distinct source directories. Lowercasing may expand Unicode characters.
+        let mut original = String::new();
+        for part in f.path.split('/').take(f.path.split('/').count() - 1) {
+            if !original.is_empty() {
+                original.push('/');
+            }
+            original.push_str(part);
+            let folded = original.to_lowercase();
+            if files.contains(&folded) || dirs.get(&folded).is_some_and(|d| d != &original) {
+                return Err(protocol("a game manifest names overlapping or aliased files and directories"));
+            }
+            dirs.insert(folded, original.clone());
+        }
+        total = total.checked_add(f.size).ok_or_else(|| protocol("the game is too large to describe"))?;
+    }
+    Ok(total)
+}
+
+fn parent_and_name(root: &Dir, path: &str, create: bool) -> Result<(Dir, String)> {
+    if !safe_relative(path) {
+        return Err(protocol("the file path is outside the game's folder"));
+    }
+    let mut parts = path.split('/').peekable();
+    let mut dir = root.try_clone()?;
+    while let Some(part) = parts.next() {
+        if parts.peek().is_none() {
+            return Ok((dir, part.to_string()));
+        }
+        dir = match dir.open_dir_nofollow(part) {
+            Ok(next) => next,
+            Err(e) if create && e.kind() == io::ErrorKind::NotFound => {
+                match dir.create_dir(part) {
+                    Ok(()) => {}
+                    Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
+                    Err(e) => return Err(e.into()),
+                }
+                dir.open_dir_nofollow(part)?
+            }
+            Err(e) => return Err(e.into()),
+        };
+    }
+    Err(protocol("a file path was empty"))
+}
+
+fn open_regular(dir: &Dir, name: &str, write: bool, create: bool) -> Result<File> {
+    // A FIFO or device must never be opened as a game file. nonblock also
+    // avoids hanging if a regular file is replaced by a FIFO at open time.
+    match dir.symlink_metadata(name) {
+        Ok(meta) if !meta.is_file() => return Err(protocol("only regular game files can be copied")),
+        Ok(_) => {}
+        Err(e) if create && e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e.into()),
+    }
+    let mut options = OpenOptions::new();
+    options.read(true).write(write).create(create).follow(FollowSymlinks::No);
+    #[cfg(unix)]
+    options.nonblock(true);
+    let file = dir.open_with(name, &options)?.into_std();
+    if !file.metadata()?.is_file() {
+        return Err(protocol("only regular game files can be copied"));
+    }
+    Ok(file)
+}
+
+fn missing(e: &Error) -> bool {
+    matches!(e, Error::Io(e) if e.kind() == io::ErrorKind::NotFound)
+}
+
+fn staged_len(root: &Dir, path: &str) -> Result<u64> {
+    let got = parent_and_name(root, path, false).and_then(|(dir, name)| open_regular(&dir, &name, false, false));
+    match got {
+        Ok(file) => Ok(file.metadata()?.len()),
+        Err(e) if missing(&e) => Ok(0),
+        Err(e) => Err(e),
+    }
+}
+
+fn digest_file(file: &mut File) -> Result<String> {
+    file.seek(SeekFrom::Start(0))?;
+    let mut hash = Sha256::new();
+    let mut buf = vec![0u8; CHUNK];
+    loop {
+        let n = file.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        hash.update(&buf[..n]);
+    }
+    Ok(hex::encode(&hash.finalize()))
 }
 
 /// How far a copy has come, for the person to see.
@@ -118,9 +250,11 @@ pub fn send_file<S: Read + Write>(ch: &mut Channel<S>, root: &Path, path: &str, 
     if !safe_relative(path) {
         return Err(protocol(format!("{path} is not a path inside the game's folder")));
     }
-    let full = root.join(path);
-    let size = full.metadata()?.len();
-    let mut file = File::open(&full)?;
+    let root = source_dir(root)?;
+    let (dir, name) = parent_and_name(&root, path, false)?;
+    let mut file = open_regular(&dir, &name, false, false)?;
+    let before = file.metadata()?;
+    let size = before.len();
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; CHUNK];
     // The part the other side has is hashed here too, so the digest covers the whole file.
@@ -143,21 +277,36 @@ pub fn send_file<S: Read + Write>(ch: &mut Channel<S>, root: &Path, path: &str, 
         ch.send(&buf[..n])?;
     }
     ch.send(&[])?;
-    ch.send_json(&Response::Digest { sha256: hex::encode(&hasher.finalize()) })
+    let after = file.metadata()?;
+    if after.len() != size || after.modified()? != before.modified()? {
+        ch.send_json(&Response::Error { message: format!("{path} changed during the copy; retry when the game is idle"), code: None })
+    } else {
+        ch.send_json(&Response::Digest { sha256: hex::encode(&hasher.finalize()) })
+    }
 }
 
 /// Receives one file into [`target`], continuing from what it already
 /// holds, and checks the whole file against the digest that follows.
-fn receive_into<S: Read + Write>(ch: &mut Channel<S>, target: &Path, expected: &GameFile, progress: &mut dyn FnMut(u64)) -> Result<()> {
+fn receive_into<S: Read + Write>(
+    ch: &mut Channel<S>,
+    root: &Dir,
+    expected: &GameFile,
+    requested: u64,
+    progress: &mut dyn FnMut(u64),
+) -> Result<String> {
     let (size, offset) = match ch.recv_json()? {
         Response::GameFile { path, size, offset } if path == expected.path => (size, offset),
         Response::Error { message, .. } => return Err(Error::Remote(message)),
         other => return Err(protocol(format!("expected {}, got {other:?}", expected.path))),
     };
-    if let Some(parent) = target.parent() {
-        fs::create_dir_all(parent)?;
+    if size != expected.size || offset != requested || offset > size {
+        return Err(protocol(format!("{} changed size or the agreed transfer offset", expected.path)));
     }
-    let mut file = OpenOptions::new().create(true).truncate(false).write(true).read(true).open(target)?;
+    let (dir, name) = parent_and_name(root, &expected.path, true)?;
+    let mut file = open_regular(&dir, &name, true, true)?;
+    if file.metadata()?.len() < offset {
+        return Err(protocol(format!("{} has lost its partial data", expected.path)));
+    }
     file.set_len(offset)?;
     file.seek(SeekFrom::Start(offset))?;
     let mut got = offset;
@@ -166,7 +315,7 @@ fn receive_into<S: Read + Write>(ch: &mut Channel<S>, target: &Path, expected: &
         if chunk.is_empty() {
             break;
         }
-        got += chunk.len() as u64;
+        got = got.checked_add(chunk.len() as u64).ok_or_else(|| protocol("file size overflow"))?;
         if got > size {
             return Err(protocol(format!("{} was longer than it said", expected.path)));
         }
@@ -176,23 +325,138 @@ fn receive_into<S: Read + Write>(ch: &mut Channel<S>, target: &Path, expected: &
     file.flush()?;
     let sha256 = match ch.recv_json()? {
         Response::Digest { sha256 } => sha256,
+        Response::Error { message, .. } => return Err(Error::Remote(message)),
         other => return Err(protocol(format!("expected a digest, got {other:?}"))),
     };
-    if got != size || manifest::hash_file(target)? != sha256 {
-        // Started again from nothing next time.
-        let _ = fs::remove_file(target);
+    if got != size || digest_file(&mut file)? != sha256 {
+        drop(file);
+        // The next attempt starts this staged file again; nothing is installed.
+        dir.remove_file(&name)?;
         return Err(protocol(format!("{} arrived damaged", expected.path)));
     }
-    drop(file);
-    let f = OpenOptions::new().write(true).open(target)?;
-    f.set_modified(manifest::system_time(expected.mtime_ms))?;
-    Ok(())
+    file.set_modified(manifest::system_time(expected.mtime_ms))?;
+    file.sync_data()?;
+    Ok(sha256)
 }
 
-/// Whether a file already in a part folder is the one [`want`] names: the
-/// same size and time.
-fn already_here(path: &Path, want: &GameFile) -> bool {
-    path.metadata().is_ok_and(|m| m.len() == want.size) && manifest::mtime_ms(path).is_ok_and(|t| t == want.mtime_ms)
+/// A copy's partial bytes belong to one direction, authenticated peer, game and exact manifest.
+#[derive(Serialize, Deserialize, Debug, PartialEq, Eq)]
+struct Binding {
+    direction: String,
+    peer: String,
+    game: String,
+    folder: GameFolder,
+}
+
+struct Staging {
+    parent: Dir,
+    dir: Dir,
+    part_name: String,
+    target_name: String,
+    marker_name: String,
+    // Keep an exclusive OS lock for the life of this copy, including final placement.
+    _marker: File,
+}
+
+fn absent(dir: &Dir, path: &str) -> Result<bool> {
+    match dir.symlink_metadata(path) {
+        Ok(_) => Ok(false),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(true),
+        Err(e) => Err(e.into()),
+    }
+}
+
+impl Staging {
+    fn open(parent: &Path, name: &str, binding: &Binding, allow_resume: bool) -> Result<Self> {
+        if !safe_folder_name(name) {
+            return Err(protocol("that is not a game folder name"));
+        }
+        let total = validate_manifest(&binding.folder)?;
+        // Do not create a missing destination: a disconnected SD card or external drive
+        // must not silently send the game to its underlying mount directory.
+        let root = Dir::open_ambient_dir(parent, ambient_authority())?;
+        if !absent(&root, name)? {
+            return Err(protocol("the destination game folder already exists"));
+        }
+        let part_name = format!("{name}{PART}");
+        let marker_name = format!("{part_name}.json");
+        let is_new = absent(&root, &marker_name)?;
+        if is_new && !absent(&root, &part_name)? {
+            return Err(protocol("an earlier partial copy has no transfer identity; move it aside before trying again"));
+        }
+        let mut options = OpenOptions::new();
+        options.read(true).write(true).follow(FollowSymlinks::No).create_new(is_new);
+        let mut marker = root.open_with(&marker_name, &options)?.into_std();
+        if !marker.metadata()?.is_file() {
+            return Err(protocol("the transfer record is not a regular file"));
+        }
+        fs2::FileExt::try_lock_exclusive(&marker).map_err(|_| protocol("another transfer is using this destination"))?;
+        if is_new {
+            // Create a new, separate stage, never open a pre-existing unbound directory.
+            root.create_dir(&part_name)?;
+            serde_json::to_writer(&mut marker, binding)?;
+            marker.sync_all()?;
+        } else {
+            if !allow_resume {
+                return Err(protocol("a partial copy already exists for this destination"));
+            }
+            let old: Binding =
+                serde_json::from_reader(&mut marker).map_err(|_| protocol("the partial copy has an unreadable transfer record"))?;
+            if &old != binding {
+                return Err(protocol("the partial copy belongs to another device, game or version; move it aside before retrying"));
+            }
+        }
+        let dir = root.open_dir_nofollow(&part_name)?;
+        let mut held = 0u64;
+        for f in &binding.folder.files {
+            held += staged_len(&dir, &f.path)?.min(f.size);
+        }
+        if total - held > fs2::available_space(parent)? {
+            return Err(protocol("not enough free space on the selected game drive to finish the copy"));
+        }
+        Ok(Self { parent: root, dir, part_name, target_name: name.to_string(), marker_name, _marker: marker })
+    }
+
+    fn finish(self, folder: &GameFolder, verified: &BTreeMap<String, String>) -> Result<()> {
+        let mut staged = Vec::new();
+        walk(&self.dir, "", &mut staged, true)?;
+        if staged.len() != folder.files.len() || verified.len() != folder.files.len() {
+            return Err(protocol("the partial game folder is incomplete or contains unexpected files"));
+        }
+        for item in &folder.files {
+            let (dir, name) = parent_and_name(&self.dir, &item.path, false)?;
+            let mut file = open_regular(&dir, &name, false, false)?;
+            if file.metadata()?.len() != item.size || verified.get(&item.path) != Some(&digest_file(&mut file)?) {
+                return Err(protocol(format!("{} changed after it was checked", item.path)));
+            }
+        }
+        if !absent(&self.parent, &self.target_name)? {
+            return Err(protocol("the destination game folder already exists"));
+        }
+        // The directory handle can prevent renaming on Windows. All file
+        // handles from verification are closed, while the transfer lock stays held.
+        drop(self.dir);
+        // On Linux (including Android) and macOS the no-replace rename is
+        // atomic even if another process creates the target after the check.
+        #[cfg(any(target_os = "linux", target_os = "android", target_os = "macos", target_os = "ios"))]
+        rustix::fs::renameat_with(
+            &self.parent,
+            self.part_name.as_str(),
+            &self.parent,
+            self.target_name.as_str(),
+            rustix::fs::RenameFlags::NOREPLACE,
+        )
+        .map_err(io::Error::from)?;
+        // Windows cannot replace an existing destination directory with rename.
+        // Other supported targets retain the destination check and transfer lock.
+        #[cfg(not(any(target_os = "linux", target_os = "android", target_os = "macos", target_os = "ios")))]
+        self.parent.rename(&self.part_name, &self.parent, &self.target_name)?;
+        drop(self._marker);
+        if let Err(e) = self.parent.remove_file(&self.marker_name) {
+            eprintln!("Could not remove the completed transfer record: {e}");
+        }
+        Ok(())
+    }
 }
 
 /// What a copy did.
@@ -218,41 +482,39 @@ pub fn pull<S: Read + Write>(
         return Err(protocol(format!("{folder_name} is not a folder name")));
     }
     let target = parent.join(folder_name);
-    if target.exists() {
-        return Err(protocol(format!("{} is already there", target.display())));
-    }
     ch.send_json(&Request::GameFiles { game: game.clone() })?;
     let folder = match ch.recv_json()? {
         Response::GameFiles { folder } => folder,
         Response::Error { message, .. } => return Err(Error::Remote(message)),
         other => return Err(protocol(format!("expected a game's files, got {other:?}"))),
     };
-    if let Some(bad) = folder.files.iter().find(|f| !safe_relative(&f.path)) {
-        return Err(protocol(format!("the computer named a file outside the game's folder: {}", bad.path)));
-    }
-    let part = parent.join(format!("{folder_name}{PART}"));
-    fs::create_dir_all(&part)?;
-    let total = folder.bytes();
+    let binding = Binding { direction: "pull".into(), peer: ch.peer().to_hex(), game: game.key.clone(), folder: folder.clone() };
+    let stage = Staging::open(parent, folder_name, &binding, true)?;
+    let total = validate_manifest(&folder)?;
     let mut done: u64 = 0;
     let mut moved: u64 = 0;
+    let mut verified = BTreeMap::new();
     for f in &folder.files {
-        let path = part.join(&f.path);
-        if already_here(&path, f) {
-            done += f.size;
-            progress.progress(done, total);
-            continue;
-        }
-        let offset = path.metadata().map(|m| m.len()).unwrap_or(0).min(f.size);
+        // Even a complete staged file is verified against the sender's whole-file digest.
+        let offset = staged_len(&stage.dir, &f.path)?.min(f.size);
         done += offset;
+        progress.progress(done, total);
         ch.send_json(&Request::GameFileGet { game: game.clone(), path: f.path.clone(), offset })?;
         let mut step = |n: u64| {
             done += n;
             moved += n;
             progress.progress(done, total);
         };
-        receive_into(ch, &path, f, &mut step)?;
+        let digest = receive_into(ch, &stage.dir, f, offset, &mut step)?;
+        verified.insert(f.path.clone(), digest);
     }
-    fs::rename(&part, &target)?;
+    ch.send_json(&Request::GameFiles { game: game.clone() })?;
+    match ch.recv_json()? {
+        Response::GameFiles { folder: final_manifest } if final_manifest == folder => {}
+        Response::Error { message, .. } => return Err(Error::Remote(message)),
+        _ => return Err(protocol("the source game changed during the copy; retry with its current version")),
+    }
+    stage.finish(&folder, &verified)?;
     Ok(Copied { folder: target, files: folder.files.len(), bytes: moved })
 }
 
@@ -278,7 +540,10 @@ pub fn push<S: Read + Write>(
         Response::Error { message, .. } => return Err(Error::Remote(message)),
         other => return Err(protocol(format!("expected what the computer has, got {other:?}"))),
     };
-    let total = folder.bytes();
+    let total = validate_manifest(&folder)?;
+    if have.len() != folder.files.len() || have.iter().zip(&folder.files).any(|(held, f)| *held != u64::MAX && *held > f.size) {
+        return Err(protocol("the device returned invalid partial-copy offsets"));
+    }
     let mut done: u64 = 0;
     let mut moved: u64 = 0;
     for (f, held) in folder.files.iter().zip(have) {
@@ -299,6 +564,11 @@ pub fn push<S: Read + Write>(
         done = before + f.size;
         moved += f.size - offset;
         progress.progress(done, total);
+    }
+    let mut final_manifest = describe(source, folder.version.clone())?;
+    final_manifest.name = folder.name.clone();
+    if final_manifest != folder {
+        return Err(protocol("the source game changed during the copy; retry with its current version"));
     }
     let placed = match ask(ch, &Request::GamePutFinish { game: game.clone() })? {
         Response::GamePlaced { folder } => folder,
@@ -321,52 +591,53 @@ pub struct Incoming {
     pub part: PathBuf,
     pub target: PathBuf,
     pub folder: GameFolder,
+    stage: Staging,
+    offsets: Vec<u64>,
+    verified: Mutex<BTreeMap<String, String>>,
 }
 
 impl Incoming {
-    /// Starts (or continues) receiving [`folder`] into [`parent`]. Returns,
-    /// per file, how much is already here: its size when it is whole,
-    /// `u64::MAX` when it must start over, else the bytes it holds.
+    /// A local caller can start a new copy, but only a network session with an authenticated
+    /// peer/game can recover an existing partial copy.
     pub fn start(parent: &Path, folder: GameFolder) -> Result<(Incoming, Vec<u64>)> {
-        if !safe_folder_name(&folder.name) {
-            return Err(protocol(format!("{} is not a folder name", folder.name)));
+        Self::start_bound(parent, folder, "", "", false)
+    }
+
+    pub(crate) fn start_for_peer(parent: &Path, folder: GameFolder, peer: &PeerId, game: &GameRef) -> Result<(Incoming, Vec<u64>)> {
+        Self::start_bound(parent, folder, &peer.to_hex(), &game.key, true)
+    }
+
+    fn start_bound(parent: &Path, folder: GameFolder, peer: &str, game: &str, resume: bool) -> Result<(Incoming, Vec<u64>)> {
+        let name = folder.name.clone();
+        let binding = Binding { direction: "push".into(), peer: peer.into(), game: game.into(), folder: folder.clone() };
+        let stage = Staging::open(parent, &name, &binding, resume)?;
+        let part = parent.join(format!("{name}{PART}"));
+        let target = parent.join(&name);
+        let mut offsets = Vec::new();
+        for f in &folder.files {
+            // A legacy sender skips a file when held == size. Request one byte (or
+            // an empty file) plus its digest, never trusting size and mtime alone.
+            let held = staged_len(&stage.dir, &f.path)?.min(f.size.saturating_sub(1));
+            offsets.push(if f.size == 0 { u64::MAX } else { held });
         }
-        if let Some(bad) = folder.files.iter().find(|f| !safe_relative(&f.path)) {
-            return Err(protocol(format!("{} is not a path inside a game's folder", bad.path)));
-        }
-        let target = parent.join(&folder.name);
-        if target.exists() {
-            return Err(protocol(format!("{} is already there", target.display())));
-        }
-        let part = parent.join(format!("{}{PART}", folder.name));
-        fs::create_dir_all(&part)?;
-        let have = folder
-            .files
-            .iter()
-            .map(|f| {
-                let p = part.join(&f.path);
-                if already_here(&p, f) {
-                    f.size
-                } else {
-                    p.metadata().map(|m| m.len().min(f.size.saturating_sub(1))).unwrap_or(u64::MAX)
-                }
-            })
-            .collect();
-        Ok((Incoming { part, target, folder }, have))
+        Ok((Incoming { part, target, folder, stage, offsets: offsets.clone(), verified: Mutex::new(BTreeMap::new()) }, offsets))
     }
 
     /// Receives one file the device announced.
     pub fn receive<S: Read + Write>(&self, ch: &mut Channel<S>, path: &str) -> Result<()> {
-        let want = self.folder.files.iter().find(|f| f.path == path).ok_or_else(|| protocol(format!("{path} is not in the folder")))?;
-        receive_into(ch, &self.part.join(path), want, &mut |_| {})
+        let index =
+            self.folder.files.iter().position(|f| f.path == path).ok_or_else(|| protocol(format!("{path} is not in the folder")))?;
+        let want = &self.folder.files[index];
+        let offset = self.offsets[index];
+        let digest = receive_into(ch, &self.stage.dir, want, if offset == u64::MAX { 0 } else { offset }, &mut |_| {})?;
+        self.verified.lock().unwrap().insert(path.to_string(), digest);
+        Ok(())
     }
 
-    /// Puts the folder in place once every file is whole.
+    /// Puts the folder in place once every file's whole digest has been checked.
     pub fn finish(self) -> Result<PathBuf> {
-        if let Some(missing) = self.folder.files.iter().find(|f| !already_here(&self.part.join(&f.path), f)) {
-            return Err(protocol(format!("{} has not arrived yet", missing.path)));
-        }
-        fs::rename(&self.part, &self.target)?;
+        let verified = self.verified.into_inner().unwrap();
+        self.stage.finish(&self.folder, &verified)?;
         Ok(self.target)
     }
 }
@@ -385,5 +656,64 @@ mod tests {
         assert!(safe_folder_name("Testgame v1.1"));
         assert!(!safe_folder_name(".hidden"));
         assert!(!safe_folder_name("a/b"));
+    }
+    fn item(path: &str, size: u64) -> GameFile {
+        GameFile { path: path.into(), size, mtime_ms: 0 }
+    }
+
+    fn folder(files: Vec<GameFile>) -> GameFolder {
+        GameFolder { name: "Fixture".into(), version: None, files }
+    }
+
+    #[test]
+    fn manifests_reject_duplicates_prefix_collisions_and_overflow() {
+        for files in [
+            vec![item("same", 1), item("same", 2)],
+            vec![item("game/SAVE.sav", 1), item("game/save.sav", 2)],
+            vec![item("A", 1), item("a/file", 2)],
+            vec![item("A/file", 1), item("a", 2)],
+            vec![item("A/file", 1), item("a/other", 2)],
+            vec![item("a//b", 1)],
+            vec![item("a/./b", 1)],
+            vec![item("file:stream", 1)],
+            vec![item("file", u64::MAX), item("other", 1)],
+        ] {
+            assert!(validate_manifest(&folder(files)).is_err());
+        }
+        assert_eq!(validate_manifest(&folder(vec![item("a/b", 1), item("a/c", 2)])).unwrap(), 3);
+    }
+
+    #[test]
+    fn preflight_refuses_a_game_larger_than_the_destination() {
+        let root = std::env::temp_dir().join(format!("dta-copy-space-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let huge = folder(vec![item("huge", u64::MAX)]);
+        let binding = Binding { direction: "pull".into(), peer: "fixture".into(), game: "fixture".into(), folder: huge };
+        let err = Staging::open(&root, "Fixture", &binding, true).err().expect("not enough space");
+        assert!(err.to_string().contains("not enough free space"));
+        assert!(!root.join("Fixture").exists());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlink_inside_a_bound_partial_is_not_followed() {
+        let root = std::env::temp_dir().join(format!("dta-copy-link-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let binding = Binding {
+            direction: "pull".into(),
+            peer: "fixture".into(),
+            game: "fixture".into(),
+            folder: folder(vec![item("nested/file", 3)]),
+        };
+        let stage = Staging::open(&root, "Fixture", &binding, true).unwrap();
+        drop(stage);
+        let outside = root.join("outside");
+        std::fs::create_dir(&outside).unwrap();
+        std::fs::write(outside.join("file"), b"keep").unwrap();
+        std::os::unix::fs::symlink(&outside, root.join("Fixture.dtpart/nested")).unwrap();
+        assert!(Staging::open(&root, "Fixture", &binding, true).is_err());
+        assert_eq!(std::fs::read(outside.join("file")).unwrap(), b"keep");
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }

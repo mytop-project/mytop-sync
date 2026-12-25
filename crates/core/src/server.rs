@@ -286,7 +286,7 @@ fn session<S: Read + Write>(
                 None => Err(Error::Protocol(format!("{} is not installed on this computer", game.title))),
             },
             Request::GamePutStart { game, folder } => match host.game_inbox() {
-                Ok(parent) => crate::gamecopy::Incoming::start(&parent, folder).map(|(inc, have)| {
+                Ok(parent) => crate::gamecopy::Incoming::start_for_peer(&parent, folder, &peer, &game).map(|(inc, have)| {
                     incoming = Some((game, inc));
                     Response::GamePutHave { have }
                 }),

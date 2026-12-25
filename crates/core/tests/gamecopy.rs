@@ -78,20 +78,25 @@ fn make_game(dir: &Path, tag: u8) {
 }
 
 fn session<T>(host: &'static Pc, client: impl FnOnce(&mut Channel<TcpStream>) -> T) -> T {
+    session_as(host, &DeviceKey::generate(), &DeviceKey::generate(), client)
+}
+
+fn session_as<T>(host: &'static Pc, pc: &DeviceKey, handheld: &DeviceKey, client: impl FnOnce(&mut Channel<TcpStream>) -> T) -> T {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
-    let pc = DeviceKey::generate();
     let pc_id = pc.peer_id();
-    let handheld = DeviceKey::generate();
+    let seed = pc.seed();
     let hh = handheld.peer_id();
     let server = thread::spawn(move || {
         let (s, _) = listener.accept().unwrap();
-        let mut ch = Channel::accept(s, &pc, |p| *p == hh).unwrap();
+        let key = DeviceKey::from_seed(&seed).unwrap();
+        let mut ch = Channel::accept(s, &key, |p| *p == hh).unwrap();
         let _ = serve(&mut ch, host);
     });
-    let mut ch = Channel::connect(TcpStream::connect(addr).unwrap(), &handheld, &pc_id).unwrap();
+    let mut ch = Channel::connect(TcpStream::connect(addr).unwrap(), handheld, &pc_id).unwrap();
     let out = client(&mut ch);
     let _ = ch.send_json(&Request::Bye);
+    drop(ch);
     server.join().unwrap();
     out
 }
@@ -113,18 +118,49 @@ fn a_newer_version_is_copied_beside_the_old_one_and_resumes() {
     let host: &'static Pc = Box::leak(Box::new(Pc { game: pc_game.clone(), inbox: temp("pc-inbox") }));
     let game = GameRef { key: "title:testgame".into(), title: "Testgame".into() };
 
-    // An earlier copy stopped halfway through the big file.
+    // Actually interrupt a paired, encrypted transfer during the big file. Its durable
+    // record allows the same peer and manifest to resume, not an unrelated transfer.
     let part = shelf.join(format!("Testgame v1.1{PART}"));
-    fs::create_dir_all(part.join("game")).unwrap();
-    let half = fs::read(pc_game.join("game/data.pak")).unwrap()[..1_000_000].to_vec();
-    fs::write(part.join("game/data.pak"), half).unwrap();
+    let pc_key = DeviceKey::generate();
+    let hh_key = DeviceKey::generate();
+    session_as(host, &pc_key, &hh_key, |ch| {
+        let interrupted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _ = gamecopy::pull(ch, &game, &shelf, "Testgame v1.1", &mut |done: u64, _: u64| {
+                assert!(done < 1_000_000, "fixture connection interrupted");
+            });
+        }));
+        assert!(interrupted.is_err());
+    });
+    let held = gamecopy::describe(&part, None).unwrap().bytes();
+    assert!(held >= 1_000_000 && held < 2_500_019);
+    assert!(!shelf.join("Testgame v1.1").exists());
+
+    // The same game arriving from a different authenticated host cannot reuse the partial.
+    assert!(session_as(host, &DeviceKey::generate(), &hh_key, |ch| gamecopy::pull(ch, &game, &shelf, "Testgame v1.1", &mut |_, _| {}))
+        .unwrap_err()
+        .to_string()
+        .contains("another device"));
+
+    // A file with unchanged size and mtime but modified bytes must not be skipped.
+    let completed = part.join("Testgame.exe");
+    let modified = fs::metadata(&completed).unwrap().modified().unwrap();
+    fs::write(&completed, b"MZ!").unwrap();
+    fs::File::options().write(true).open(&completed).unwrap().set_modified(modified).unwrap();
+    assert!(session_as(host, &pc_key, &hh_key, |ch| gamecopy::pull(ch, &game, &shelf, "Testgame v1.1", &mut |_, _| {}))
+        .unwrap_err()
+        .to_string()
+        .contains("arrived damaged"));
+    assert!(!completed.exists());
+    let held = gamecopy::describe(&part, None).unwrap().bytes();
 
     let mut seen = Vec::new();
-    let copied = session(host, |ch| gamecopy::pull(ch, &game, &shelf, "Testgame v1.1", &mut |d: u64, t: u64| seen.push((d, t))).unwrap());
+    let copied = session_as(host, &pc_key, &hh_key, |ch| {
+        gamecopy::pull(ch, &game, &shelf, "Testgame v1.1", &mut |d: u64, t: u64| seen.push((d, t))).unwrap()
+    });
     assert_eq!(copied.folder, shelf.join("Testgame v1.1"));
     assert_eq!(copied.files, 4);
     let whole: u64 = 3 + 2_500_000 + 16;
-    assert_eq!(copied.bytes, whole - 1_000_000, "only what was missing travelled");
+    assert_eq!(copied.bytes, whole - held, "only what was missing travelled");
     assert_eq!(seen.last(), Some(&(whole, whole)));
     same_tree(&pc_game, &shelf.join("Testgame v1.1"));
     // The old version is untouched, and no part folder is left.
@@ -158,4 +194,94 @@ fn a_computer_cannot_name_files_outside_the_folder() {
         ch.recv_json::<droidtop_agent_core::proto::Response>().unwrap()
     });
     assert!(matches!(refused, droidtop_agent_core::proto::Response::Error { .. }), "{refused:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_file_request_cannot_follow_symlinks_even_inside_a_paired_game() {
+    let source = temp("source-links");
+    let outside = temp("outside-links");
+    fs::write(outside.join("private.dat"), b"fixture-secret").unwrap();
+    std::os::unix::fs::symlink(outside.join("private.dat"), source.join("link.dat")).unwrap();
+    std::os::unix::fs::symlink(&outside, source.join("linked-dir")).unwrap();
+    let host: &'static Pc = Box::leak(Box::new(Pc { game: source.clone(), inbox: temp("link-inbox") }));
+    let game = GameRef { key: "title:testgame".into(), title: "Testgame".into() };
+    assert!(gamecopy::describe(&source, None).unwrap().files.is_empty());
+    for path in ["link.dat", "linked-dir/private.dat"] {
+        let refusal = session(host, |ch| {
+            ch.send_json(&Request::GameFileGet { game: game.clone(), path: path.into(), offset: 0 }).unwrap();
+            ch.recv_json::<droidtop_agent_core::proto::Response>().unwrap()
+        });
+        assert!(matches!(refusal, droidtop_agent_core::proto::Response::Error { .. }));
+    }
+}
+
+#[test]
+fn an_unbound_partial_or_missing_drive_is_not_used() {
+    let source = temp("unbound-source");
+    make_game(&source, 2);
+    let shelf = temp("unbound-shelf");
+    let old = shelf.join(format!("Fixture{PART}"));
+    fs::create_dir_all(&old).unwrap();
+    fs::write(old.join("leftover"), b"do not touch").unwrap();
+    let host: &'static Pc = Box::leak(Box::new(Pc { game: source, inbox: temp("unbound-inbox") }));
+    let game = GameRef { key: "title:testgame".into(), title: "Testgame".into() };
+    assert!(session(host, |ch| gamecopy::pull(ch, &game, &shelf, "Fixture", &mut |_, _| {})).is_err());
+    assert_eq!(fs::read(old.join("leftover")).unwrap(), b"do not touch");
+    let absent = shelf.join("unmounted");
+    assert!(session(host, |ch| gamecopy::pull(ch, &game, &absent, "Missing", &mut |_, _| {})).is_err());
+    assert!(!absent.exists());
+}
+
+#[test]
+fn a_push_retries_only_the_authenticated_partial_and_checks_complete_files() {
+    let mine = temp("push-retry").join("Testgame v1.2");
+    make_game(&mine, 19);
+    let inbox = temp("push-retry-inbox");
+    let host: &'static Pc = Box::leak(Box::new(Pc { game: temp("push-retry-unused"), inbox: inbox.clone() }));
+    let game = GameRef { key: "title:testgame".into(), title: "Testgame".into() };
+    let pc_key = DeviceKey::generate();
+    let hh_key = DeviceKey::generate();
+    let folder = gamecopy::describe(&mine, Some("1.2".into())).unwrap();
+
+    // Stop after the first file is accepted. The receiver's file and transfer identity are real.
+    session_as(host, &pc_key, &hh_key, |ch| {
+        use droidtop_agent_core::proto::Response;
+        ch.send_json(&Request::GamePutStart { game: game.clone(), folder: folder.clone() }).unwrap();
+        assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::GamePutHave { .. }));
+        let item = &folder.files[0];
+        ch.send_json(&Request::GameFilePut { game: game.clone(), path: item.path.clone() }).unwrap();
+        gamecopy::send_file(ch, &mine, &item.path, 0).unwrap();
+        assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Ok));
+    });
+    let part = inbox.join(format!("Testgame v1.2{PART}"));
+    assert!(!inbox.join("Testgame v1.2").exists());
+    assert!(session_as(host, &pc_key, &DeviceKey::generate(), |ch| gamecopy::push(
+        ch,
+        &game,
+        &mine,
+        "Testgame v1.2",
+        Some("1.2".into()),
+        &mut |_, _| {}
+    ))
+    .unwrap_err()
+    .to_string()
+    .contains("another device"));
+
+    let first = &folder.files[0];
+    let staged = part.join(&first.path);
+    let stamp = fs::metadata(&staged).unwrap().modified().unwrap();
+    fs::write(&staged, b"bad").unwrap();
+    fs::File::options().write(true).open(&staged).unwrap().set_modified(stamp).unwrap();
+    assert!(session_as(host, &pc_key, &hh_key, |ch| gamecopy::push(ch, &game, &mine, "Testgame v1.2", Some("1.2".into()), &mut |_, _| {}))
+        .unwrap_err()
+        .to_string()
+        .contains("arrived damaged"));
+    assert!(!staged.exists());
+
+    let copied =
+        session_as(host, &pc_key, &hh_key, |ch| gamecopy::push(ch, &game, &mine, "Testgame v1.2", Some("1.2".into()), &mut |_, _| {}))
+            .unwrap();
+    assert_eq!(copied.folder, inbox.join("Testgame v1.2"));
+    same_tree(&mine, &copied.folder);
 }

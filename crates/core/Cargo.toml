@@ -36,6 +36,14 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 age.workspace = true
+# Descriptor-relative, no-follow game transfer paths on the desktop and Android.
+cap-std = "4.0.3"
+cap-fs-ext = "4.0.3"
+fs2 = "0.4.3"
 # Rendezvous away from the LAN (src/rendezvous.rs): Syncthing's global
 # discovery and STUN, in the crate windowcast and droidtop-agent share.
 windowcast-rendezvous.workspace = true
+
+# Atomic no-replace placement on the Linux/Android and macOS destinations.
+[target.'cfg(any(target_os = "linux", target_os = "android", target_os = "macos", target_os = "ios"))'.dependencies]
+rustix = { version = "1.1.6", features = ["fs"] }
