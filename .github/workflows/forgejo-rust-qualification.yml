@@ -1,0 +1,52 @@
+name: Forgejo - shared sync qualification
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust-regressions:
+    if: github.server_url != 'https://github.com'
+    runs-on: omw-rust191
+    steps:
+      - name: Check out exact Forgejo revision
+        shell: bash
+        env:
+          FORGEJO_JOB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(id -u)" = 1000
+          test "$(id -un)" = rust-ci
+          test -n "$FORGEJO_JOB_TOKEN"
+          test "$GITHUB_SERVER_URL" != 'https://github.com'
+          git init --quiet .
+          git remote add origin "${GITHUB_SERVER_URL%/}/$GITHUB_REPOSITORY.git"
+          header="$(printf 'x-access-token:%s' "$FORGEJO_JOB_TOKEN" | base64 -w0)"
+          git -c credential.helper= -c "http.extraHeader=Authorization: Basic $header" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - name: Verify admitted lock closure and run Linux regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" = 1000
+          test "$(id -un)" = rust-ci
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git log -1 --format='Qualification revision: %H'
+          rustc -vV
+          cargo --version
+          lock_hash="$(sha256sum Cargo.lock | cut -d' ' -f1)"
+          cache="/opt/omw-ci/vendor/mytop-sync/$lock_hash"
+          test -r "$cache/Cargo.lock" || { echo "No admitted dependency closure for Cargo.lock SHA256 $lock_hash" >&2; exit 1; }
+          cmp Cargo.lock "$cache/Cargo.lock"
+          test -r "$cache/config.toml"
+          test ! -w "$cache" && test ! -w "$cache/vendor" || { echo "The admitted vendor cache must be read-only." >&2; exit 1; }
+          test -z "$(find "$cache" -type l -print -quit)"
+          (cd "$cache"; sha256sum --strict --check SHA256SUMS)
+          fixture="$(mktemp -d)"
+          trap 'rm -rf -- "$fixture"' EXIT
+          export HOME="$fixture/home" CARGO_HOME="$fixture/cargo" XDG_DATA_HOME="$fixture/data" XDG_CONFIG_HOME="$fixture/config"
+          export CARGO_NET_OFFLINE=true
+          mkdir -p "$HOME" "$CARGO_HOME"
+          cargo --config "$cache/config.toml" test --workspace --locked --offline -- --test-threads=1
+          cargo --config "$cache/config.toml" test --locked --offline -p sync-core --features net-remote -- --test-threads=1
