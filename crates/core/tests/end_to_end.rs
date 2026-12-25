@@ -41,7 +41,11 @@ impl Host for TestHost {
         true
     }
     fn saves(&self, game: &GameRef) -> Option<(SaveSpec, Roots)> {
-        (game.key == "steam:1").then(|| (SaveSpec { patterns: vec!["<winAppData>/Game".into()] }, self.roots.clone()))
+        match game.key.as_str() {
+            "steam:1" => Some((SaveSpec { patterns: vec!["<winAppData>/Game".into()] }, self.roots.clone())),
+            "rom:gba/demo" => Some((SaveSpec { patterns: vec!["<winAppData>/Demo.srm".into()] }, self.roots.clone())),
+            _ => None,
+        }
     }
     fn archive_dir(&self, _game: &GameRef) -> PathBuf {
         self.archive.clone()
@@ -450,4 +454,152 @@ fn a_link_reaches_only_a_device_that_reads_links() {
     let new = pull(vec!["library".into(), "identity".into()]);
     assert_eq!(new.len(), 2, "{new:?}");
     assert!(new.iter().any(|c| matches!(c, Change::Link { game, into: Some(into), .. } if game == "gog:9" && into == "steam:1")));
+}
+
+#[cfg(unix)]
+#[test]
+fn peer_save_operations_refuse_links_and_leave_outside_files_untouched() {
+    use std::os::unix::fs::symlink;
+    use droidtop_agent_core::proto::{Request, Response};
+    use droidtop_agent_core::manifest::FileEntry;
+    use sha2::{Digest, Sha256};
+    let dir = temp("save-links");
+    let r = roots(&dir);
+    let game_dir = r["<winAppData>"].join("Game");
+    fs::create_dir_all(&game_dir).unwrap();
+    let outside = dir.join("outside");
+    fs::create_dir_all(&outside).unwrap();
+    fs::write(outside.join("sentinel.sav"), b"private sentinel").unwrap();
+    symlink(&outside, game_dir.join("escaped")).unwrap();
+    symlink(outside.join("sentinel.sav"), game_dir.join("direct.sav")).unwrap();
+    symlink(outside.join("sentinel.sav"), game_dir.join(".normal.sav.dtpart")).unwrap();
+    let host = Box::leak(Box::new(TestHost {
+        roots: r.clone(), archive: dir.join("archive"), library: Mutex::new(Library::default()),
+        records: Mutex::new(Records::new()), app_running: false, synced: Mutex::new(Vec::new()),
+        adapters: dir.join("adapters"),
+    }));
+    let game = GameRef { key: "steam:1".into(), title: "Game".into() };
+    session(host, |ch| {
+        for name in ["<winAppData>/Game/escaped/sentinel.sav", "<winAppData>/Game/direct.sav"] {
+            ch.send_json(&Request::FileGet { game: game.clone(), name: name.into() }).unwrap();
+            assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Error { .. }));
+        }
+        for name in ["<winAppData>/Game/escaped/sentinel.sav", "<winAppData>/Game/direct.sav", "<winAppData>/Game/normal.sav", "<winAppData>/Other/out.sav"] {
+            let bytes = b"overwrite";
+            let file = FileEntry { name: name.into(), size: bytes.len() as u64, mtime_ms: 1000,
+                sha256: format!("{:x}", Sha256::digest(bytes)) };
+            ch.send_json(&Request::FilePut { game: game.clone(), file }).unwrap();
+            ch.send(bytes).unwrap();
+            assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Error { .. }), "{name}");
+        }
+        ch.send_json(&Request::SaveApply { game: game.clone(), archive: false, remove: vec!["<winAppData>/Game/escaped/sentinel.sav".into(), "<winAppData>/Game/direct.sav".into()] }).unwrap();
+        let _: Response = ch.recv_json().unwrap();
+        ch.send_json(&Request::SaveManifest { game: game.clone() }).unwrap();
+        assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Manifest { files } if files.is_empty()));
+    });
+    assert_eq!(fs::read(outside.join("sentinel.sav")).unwrap(), b"private sentinel");
+    assert!(game_dir.join("direct.sav").is_symlink());
+    assert!(game_dir.join(".normal.sav.dtpart").is_symlink());
+    assert!(!game_dir.join("normal.sav").exists());
+    let copy = dir.join("restore");
+    fs::create_dir_all(copy.join("winAppData/Game")).unwrap();
+    fs::write(copy.join("winAppData/Game/direct.sav"), b"restore").unwrap();
+    assert!(savesync::restore_copy(&copy, &r).is_err());
+    assert_eq!(fs::read(outside.join("sentinel.sav")).unwrap(), b"private sentinel");
+    fs::remove_file(copy.join("winAppData/Game/direct.sav")).unwrap();
+    symlink(outside.join("sentinel.sav"), copy.join("winAppData/Game/leak.sav")).unwrap();
+    assert_eq!(savesync::restore_copy(&copy, &r).unwrap(), 0);
+    assert!(!game_dir.join("leak.sav").exists());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn checked_save_spec_refuses_changed_peer_offer_before_local_state() {
+    let dir = temp("save-spec");
+    let pc = roots(&dir.join("pc"));
+    let hh = roots(&dir.join("hh"));
+    let host = Box::leak(Box::new(TestHost {
+        roots: pc, archive: dir.join("archive"), library: Mutex::new(Library::default()),
+        records: Mutex::new(Records::new()), app_running: false, synced: Mutex::new(Vec::new()), adapters: dir.join("adapters"),
+    }));
+    let baseline = dir.join("baseline");
+    session(host, |ch| {
+        let req = SaveSyncRequest { game: GameRef { key: "steam:1".into(), title: "Game".into() },
+            roots: &hh, baseline_path: &baseline, archive_dir: &dir.join("archive"), name: "Handheld", computer: "PC", choice: None };
+        assert!(savesync::sync_expected(ch, &req, &SaveSpec { patterns: vec!["<winAppData>/Only.sav".into()] }).is_err());
+    });
+    assert!(!baseline.exists());
+    assert!(!dir.join("archive").exists());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn exact_console_save_never_accepts_descendants_or_oversized_files() {
+    let dir = temp("exact-save");
+    let pc = roots(&dir.join("pc"));
+    let hh = roots(&dir.join("hh"));
+    let source = pc["<winAppData>"].join("Demo.srm");
+    let dest = hh["<winAppData>"].join("Demo.srm");
+    let host = Box::leak(Box::new(TestHost {
+        roots: pc, archive: dir.join("archive"), library: Mutex::new(Library::default()),
+        records: Mutex::new(Records::new()), app_running: false, synced: Mutex::new(Vec::new()), adapters: dir.join("adapters"),
+    }));
+    let baseline = dir.join("baseline.json");
+    let run = || session(host, |ch| {
+        let req = SaveSyncRequest { game: GameRef { key: "rom:gba/demo".into(), title: "Demo".into() },
+            roots: &hh, baseline_path: &baseline, archive_dir: &dir.join("archive"), name: "Handheld", computer: "PC", choice: None };
+        savesync::sync_expected_file(ch, &req, "<winAppData>/Demo.srm", 16)
+    });
+    fs::create_dir(&source).unwrap();
+    fs::write(source.join("private"), b"not a save").unwrap();
+    assert!(run().is_err());
+    assert!(!dest.exists());
+    fs::remove_dir_all(&source).unwrap();
+    fs::write(&source, [1; 17]).unwrap();
+    assert!(run().is_err());
+    assert!(!dest.exists());
+    fs::write(&source, b"valid srm").unwrap();
+    assert!(matches!(run().unwrap(), Outcome::Copied { from: Side::There, .. }));
+    assert_eq!(fs::read(dest).unwrap(), b"valid srm");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn configured_root_replaced_by_link_is_not_followed() {
+    use std::os::unix::fs::symlink;
+    use droidtop_agent_core::saves;
+    let dir = temp("root-link");
+    let root = dir.join("root");
+    let outside = dir.join("outside");
+    fs::create_dir(&outside).unwrap();
+    fs::write(outside.join("private.sav"), b"private").unwrap();
+    symlink(&outside, &root).unwrap();
+    let mut r = Roots::new();
+    r.insert("<base>".into(), root);
+    let spec = SaveSpec { patterns: vec!["<base>/private.sav".into()] };
+    assert!(saves::collect(&spec, &r).is_empty());
+    assert!(saves::local_path("<base>/private.sav", &r).is_none());
+    r.insert("<base>".into(), outside);
+    assert_eq!(saves::collect(&spec, &r).len(), 1);
+    assert!(saves::local_path("<base>/private.sav", &r).is_some());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn checked_restore_refuses_outside_spec_before_writing_any_save() {
+    let dir = temp("restore-spec");
+    let r = roots(&dir);
+    let copy = dir.join("archive");
+    fs::create_dir_all(copy.join("winAppData/Game")).unwrap();
+    fs::write(copy.join("winAppData/Game/allowed.sav"), b"save").unwrap();
+    fs::write(copy.join("winAppData/Other.sav"), b"unexpected").unwrap();
+    let spec = SaveSpec { patterns: vec!["<winAppData>/Game".into()] };
+    assert!(savesync::restore_copy_checked(&copy, &r, &spec).is_err());
+    assert!(!r["<winAppData>"].join("Game/allowed.sav").exists());
+    assert!(!r["<winAppData>"].join("Other.sav").exists());
+    fs::remove_file(copy.join("winAppData/Other.sav")).unwrap();
+    assert_eq!(savesync::restore_copy_checked(&copy, &r, &spec).unwrap(), 1);
+    assert_eq!(fs::read(r["<winAppData>"].join("Game/allowed.sav")).unwrap(), b"save");
+    fs::remove_dir_all(dir).unwrap();
 }

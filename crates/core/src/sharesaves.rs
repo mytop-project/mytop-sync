@@ -187,7 +187,7 @@ fn push(share: &dyn Share, req: &ShareSaveRequest, here: &Manifest, stored: Opti
             continue;
         }
         let path = saves::local_path(&entry.name, req.roots).ok_or_else(|| protocol(format!("no place for {}", entry.name)))?;
-        let plain = fs::read(&path)?;
+        let plain = saves::read_file(&path)?;
         if hex_digest(&plain) != entry.sha256 {
             return Err(protocol(format!("{} changed while it was being sent; sync again", entry.name)));
         }
@@ -242,21 +242,20 @@ fn pull(
             return Err(protocol(format!("{} on the share is damaged", entry.name)));
         }
         let target: PathBuf = saves::local_path(&entry.name, req.roots).ok_or_else(|| protocol(format!("no place for {}", entry.name)))?;
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        let file_name = target.file_name().and_then(|n| n.to_str()).unwrap_or("save").to_string();
-        let tmp = target.with_file_name(format!(".{file_name}.part"));
-        fs::write(&tmp, &plain)?;
-        fs::rename(&tmp, &target)?;
+        saves::write_file(&target, |out| -> Result<()> {
+            std::io::Write::write_all(out, &plain)?;
+            Ok(())
+        })?;
         bytes += entry.size;
     }
     for name in removed {
         if !req.spec.matches(name) {
             continue;
         }
-        if let Some(path) = saves::local_path(name, req.roots) {
-            if let Err(e) = fs::remove_file(&path) {
+        if let Some((token, _)) = saves::parse_name(name) {
+            if !req.roots.contains_key(token) { continue; }
+            let path = saves::local_path(name, req.roots).ok_or_else(|| protocol("unsafe save deletion destination"))?;
+            if let Err(e) = saves::remove_file(&path) {
                 if e.kind() != std::io::ErrorKind::NotFound {
                     return Err(e.into());
                 }

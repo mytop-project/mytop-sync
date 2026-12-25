@@ -33,10 +33,13 @@ pub fn from_entries(entries: Vec<FileEntry>) -> Manifest {
 
 pub fn mtime_ms(path: &Path) -> io::Result<i64> {
     let modified = path.metadata()?.modified()?;
-    Ok(match modified.duration_since(UNIX_EPOCH) {
+    Ok(time_ms(modified))
+}
+pub(crate) fn time_ms(modified: SystemTime) -> i64 {
+    match modified.duration_since(UNIX_EPOCH) {
         Ok(d) => d.as_millis() as i64,
         Err(e) => -(e.duration().as_millis() as i64),
-    })
+    }
 }
 
 pub fn system_time(ms: i64) -> SystemTime {
@@ -48,7 +51,9 @@ pub fn system_time(ms: i64) -> SystemTime {
 }
 
 pub fn hash_file(path: &Path) -> io::Result<String> {
-    let mut file = File::open(path)?;
+    hash_reader(&mut File::open(path)?)
+}
+pub(crate) fn hash_reader(file: &mut File) -> io::Result<String> {
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; 256 * 1024];
     loop {
@@ -67,12 +72,14 @@ pub fn hash_file(path: &Path) -> io::Result<String> {
 pub fn build(files: Vec<(String, PathBuf)>, known: &Manifest) -> Manifest {
     let mut out = Manifest::new();
     for (name, path) in files {
-        let Ok(meta) = path.metadata() else { continue };
-        let Ok(mtime) = mtime_ms(&path) else { continue };
+        let Ok(mut file) = crate::saves::open_file(&path) else { continue };
+        let Ok(meta) = file.metadata() else { continue };
+        let Ok(modified) = meta.modified() else { continue };
+        let mtime = time_ms(modified);
         let size = meta.len();
         let sha256 = match known.get(&key(&name)) {
             Some(k) if k.size == size && k.mtime_ms == mtime => k.sha256.clone(),
-            _ => match hash_file(&path) {
+            _ => match hash_reader(&mut file) {
                 Ok(h) => h,
                 Err(_) => continue,
             },

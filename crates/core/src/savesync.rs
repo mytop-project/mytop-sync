@@ -16,7 +16,7 @@
 //! next one instead of being read as a change on both sides.
 
 use std::fs::{self, File};
-use std::io::{Read, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -28,7 +28,7 @@ use crate::keys::{DeviceKey, PeerId};
 use crate::mailbox::{self, Envelope};
 use crate::manifest::{self, FileEntry, Manifest};
 use crate::proto::{GameRef, Request, Response, CHUNK};
-use crate::saves::{self, Roots, SaveSpec, PART_SUFFIX};
+use crate::saves::{self, Roots, SaveSpec};
 use crate::share::{Folder, Share};
 use crate::{error::protocol, Error, Result};
 
@@ -184,23 +184,77 @@ fn ask<S: Read + Write>(ch: &mut Channel<S>, request: &Request) -> Result<Respon
 }
 
 pub fn sync<S: Read + Write>(ch: &mut Channel<S>, req: &SaveSyncRequest) -> Result<Outcome> {
+    sync_inner(ch, req, None)
+}
+
+/// Sync only literal canonical file names when the peer still offers the exact
+/// locally approved save specification; no recursive templates are accepted.
+pub fn sync_expected<S: Read + Write>(ch: &mut Channel<S>, req: &SaveSyncRequest, expected: &SaveSpec) -> Result<Outcome> {
+    sync_inner(ch, req, Some((expected, u64::MAX)))
+}
+/// Accept just one locally approved literal file, subject to a byte limit.
+/// This deliberately does not use the recursive folder-template semantics.
+pub fn sync_expected_file<S: Read + Write>(ch: &mut Channel<S>, req: &SaveSyncRequest, name: &str, max_bytes: u64) -> Result<Outcome> {
+    let expected = SaveSpec { patterns: vec![name.to_string()] };
+    sync_inner(ch, req, Some((&expected, max_bytes)))
+}
+fn sync_inner<S: Read + Write>(ch: &mut Channel<S>, req: &SaveSyncRequest, expected: Option<(&SaveSpec, u64)>) -> Result<Outcome> {
     let spec = match ask(ch, &Request::SaveSpec { game: req.game.clone() })? {
         Response::SaveSpec { spec } => spec,
         other => return Err(protocol(format!("expected a save spec, got {other:?}"))),
     };
     let Some(spec) = spec else { return Ok(Outcome::NoSpec) };
+    if let Some((approved, _)) = expected {
+        if approved != &spec { return Err(protocol("the peer changed the approved save specification")); }
+        if approved.patterns.is_empty() || approved.patterns.iter().any(|n| saves::parse_name(n).is_none() || n.contains(['*', '?'])) {
+            return Err(protocol("checked sync requires literal save file names"));
+        }
+    }
+    let allowed = |name: &str| match expected {
+        Some((approved, _)) => approved.patterns.iter().any(|n| manifest::key(n) == manifest::key(name)),
+        None => spec.matches(name),
+    };
     // Kept for a save set left in the share while the computer is away; a
     // failure to keep it only means that path waits for the next live sync.
+    if expected.is_none() {
     if let Ok(bytes) = serde_json::to_vec(&spec) {
         if let Some(parent) = req.baseline_path.parent() {
             let _ = fs::create_dir_all(parent);
         }
         let _ = fs::write(spec_path(req.baseline_path), bytes);
     }
+    }
     let baseline = load_baseline(req.baseline_path);
-    let here = manifest::build(saves::collect(&spec, req.roots), baseline.as_ref().unwrap_or(&Manifest::new()));
+    let listed = match expected {
+        Some((approved, max)) => {
+            let mut files = Vec::new();
+            for name in &approved.patterns {
+                let path = saves::local_path(name, req.roots).ok_or_else(|| protocol("unsafe approved save location"))?;
+                match saves::open_file(&path) {
+                    Ok(file) => {
+                        if file.metadata()?.len() > max { return Err(protocol("approved save is too large")); }
+                        files.push((name.clone(), path));
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {},
+                    Err(e) => return Err(e.into()),
+                }
+            }
+            files
+        }
+        None => saves::collect(&spec, req.roots),
+    };
+    let empty = Manifest::new();
+    let here = manifest::build(listed, if expected.is_some() { &empty } else { baseline.as_ref().unwrap_or(&empty) });
     let there = match ask(ch, &Request::SaveManifest { game: req.game.clone() })? {
-        Response::Manifest { files, .. } => manifest::from_entries(files.into_iter().filter(|f| spec.matches(&f.name)).collect()),
+        Response::Manifest { files, .. } => {
+            if let Some((_, max)) = expected {
+                let mut unique = std::collections::BTreeSet::new();
+                if files.iter().any(|f| !allowed(&f.name) || f.size > max || !unique.insert(manifest::key(&f.name))) {
+                    return Err(protocol("peer manifest exceeds the approved save file specification"));
+                }
+            }
+            manifest::from_entries(files.into_iter().filter(|f| allowed(&f.name)).collect())
+        },
         other => return Err(protocol(format!("expected a manifest, got {other:?}"))),
     };
     let plan = match (decide(&here, &there, baseline.as_ref()), req.choice) {
@@ -277,7 +331,7 @@ pub fn post_via(share: &dyn Share, key: &DeviceKey, to: &PeerId, game: &GameRef,
     let mut files = Vec::new();
     let mut contents = Vec::new();
     for (name, path) in saves::collect(&spec, roots) {
-        let (Ok(bytes), Ok(mtime_ms)) = (fs::read(&path), manifest::mtime_ms(&path)) else { continue };
+        let (Ok(bytes), Ok(mtime_ms)) = (saves::read_file(&path), manifest::mtime_ms(&path)) else { continue };
         files.push(FileEntry { name, size: bytes.len() as u64, mtime_ms, sha256: crate::hex::encode(&Sha256::digest(&bytes)) });
         contents.push(bytes);
     }
@@ -314,7 +368,7 @@ fn pull<S: Read + Write>(
             Response::Error { message, .. } => return Err(Error::Remote(message)),
             other => return Err(protocol(format!("expected a file, got {other:?}"))),
         };
-        if manifest::key(&file.name) != manifest::key(&entry.name) || !spec.matches(&file.name) {
+        if manifest::key(&file.name) != manifest::key(&entry.name) || !spec.matches(&file.name) || file.size != entry.size || file.sha256 != entry.sha256 {
             return Err(protocol(format!("the computer sent {} for {}", file.name, entry.name)));
         }
         let target = saves::local_path(&file.name, req.roots).ok_or_else(|| protocol(format!("no place for {}", file.name)))?;
@@ -326,8 +380,10 @@ fn pull<S: Read + Write>(
         if !spec.matches(name) {
             continue;
         }
-        if let Some(path) = saves::local_path(name, req.roots) {
-            match fs::remove_file(&path) {
+        if let Some((token, _)) = saves::parse_name(name) {
+            if !req.roots.contains_key(token) { continue; }
+            let path = saves::local_path(name, req.roots).ok_or_else(|| protocol("unsafe save deletion destination"))?;
+            match saves::remove_file(&path) {
                 Ok(()) => {}
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                 Err(e) => return Err(e.into()),
@@ -357,9 +413,10 @@ fn push<S: Read + Write>(
     let mut bytes = 0;
     for entry in changed {
         let path = saves::local_path(&entry.name, req.roots).ok_or_else(|| protocol(format!("no place for {}", entry.name)))?;
-        let file = entry_for(&entry.name, &path)?;
+        let mut source = saves::open_file(&path)?;
+        let file = entry_from(&entry.name, &mut source)?;
         ch.send_json(&Request::FilePut { game: req.game.clone(), file: file.clone() })?;
-        send_contents(ch, &path, file.size)?;
+        send_reader(ch, &mut source, file.size)?;
         match ch.recv_json()? {
             Response::Ok => {}
             Response::Error { message, .. } => return Err(Error::Remote(message)),
@@ -373,17 +430,24 @@ fn push<S: Read + Write>(
 
 /// A file's entry read now, for a header that must state its digest.
 pub fn entry_for(name: &str, path: &Path) -> Result<FileEntry> {
-    Ok(FileEntry {
-        name: name.to_string(),
-        size: path.metadata()?.len(),
-        mtime_ms: manifest::mtime_ms(path)?,
-        sha256: manifest::hash_file(path)?,
-    })
+    let mut file = saves::open_file(path)?;
+    entry_from(name, &mut file)
+}
+
+pub(crate) fn entry_from(name: &str, file: &mut File) -> Result<FileEntry> {
+    let meta = file.metadata()?;
+    let mtime_ms = manifest::time_ms(meta.modified()?);
+    let sha256 = manifest::hash_reader(file)?;
+    file.seek(SeekFrom::Start(0))?;
+    Ok(FileEntry { name: name.to_string(), size: meta.len(), mtime_ms, sha256 })
 }
 
 /// Sends [`size`] bytes of [`path`] as raw messages after their header.
 pub fn send_contents<S: Read + Write>(ch: &mut Channel<S>, path: &Path, size: u64) -> Result<()> {
-    let mut file = File::open(path)?;
+    let mut file = saves::open_file(path)?;
+    send_reader(ch, &mut file, size)
+}
+pub(crate) fn send_reader<S: Read + Write>(ch: &mut Channel<S>, file: &mut File, size: u64) -> Result<()> {
     let mut left = size;
     let mut buf = vec![0u8; CHUNK];
     while left > 0 {
@@ -398,41 +462,36 @@ pub fn send_contents<S: Read + Write>(ch: &mut Channel<S>, path: &Path, size: u6
 /// Receives [`file`]'s contents and puts them at [`target`]: written beside
 /// it, checked against the digest, then renamed over it with its time.
 pub fn receive_file<S: Read + Write>(ch: &mut Channel<S>, file: &FileEntry, target: &Path) -> Result<()> {
-    let parent = target.parent().ok_or_else(|| protocol("a file with no folder"))?;
-    fs::create_dir_all(parent)?;
-    let file_name = target.file_name().and_then(|n| n.to_str()).ok_or_else(|| protocol("a file with no name"))?;
-    let part = parent.join(format!(".{file_name}{PART_SUFFIX}"));
-    let mut out = File::create(&part)?;
-    let mut hasher = Sha256::new();
     let mut received = 0u64;
-    let outcome = (|| -> Result<()> {
+    let result = saves::write_file(target, |out| -> Result<()> {
+        let mut hasher = Sha256::new();
         while received < file.size {
             let chunk = ch.recv()?;
-            if chunk.is_empty() || received + chunk.len() as u64 > file.size {
+            if chunk.is_empty() || chunk.len() as u64 > file.size - received {
                 return Err(protocol("a file's contents did not match its size"));
             }
+            received += chunk.len() as u64;
             hasher.update(&chunk);
             out.write_all(&chunk)?;
-            received += chunk.len() as u64;
         }
-        out.flush()?;
         if crate::hex::encode(&hasher.finalize()) != file.sha256 {
             return Err(protocol(format!("{} arrived damaged", file.name)));
         }
         out.set_modified(manifest::system_time(file.mtime_ms))?;
         Ok(())
-    })();
-    drop(out);
-    match outcome {
-        Ok(()) => {
-            fs::rename(&part, target)?;
-            Ok(())
-        }
-        Err(e) => {
-            let _ = fs::remove_file(&part);
-            Err(e)
+    });
+    // A target refusal must consume the file body before the next request.
+    // Do not wait for additional payload on malformed framing.
+    if matches!(result, Err(Error::Io(_))) {
+        while received < file.size {
+            let chunk = ch.recv()?;
+            if chunk.is_empty() || chunk.len() as u64 > file.size - received {
+                return Err(protocol("a file's contents did not match its size"));
+            }
+            received += chunk.len() as u64;
         }
     }
+    result
 }
 
 /// UTC as `20261008T224500Z`, for archive folder names.
@@ -471,12 +530,21 @@ pub fn copy_dir(archive_dir: &Path, device: &str) -> PathBuf {
 /// The copy this replaces moves into the dated archive, which keeps the
 /// [`ARCHIVED`] most recent.
 pub fn keep_copy(files: impl Iterator<Item = (String, PathBuf)>, archive_dir: &Path, device: &str) -> Result<()> {
-    let files: Vec<(String, PathBuf)> = files.filter(|(_, p)| p.is_file()).collect();
+    let files: Vec<(String, PathBuf)> = files.collect();
     if files.is_empty() {
         return Ok(());
     }
     let dest = copy_dir(archive_dir, device);
-    if dest.is_dir() {
+    let archive = saves::directory(archive_dir, true)?;
+    let copies = saves::directory(&archive_dir.join("copies"), true)?;
+    let copy_name = dest.file_name().ok_or_else(|| protocol("invalid copy name"))?;
+    let existing = match copies.symlink_metadata(copy_name) {
+        Ok(meta) if meta.is_dir() => true,
+        Ok(_) => return Err(protocol("archive copy is not a directory")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+        Err(e) => return Err(e.into()),
+    };
+    if existing {
         let stamp = utc_stamp(SystemTime::now());
         let mut older = archive_dir.join(&stamp);
         let mut n = 1;
@@ -484,8 +552,9 @@ pub fn keep_copy(files: impl Iterator<Item = (String, PathBuf)>, archive_dir: &P
             older = archive_dir.join(format!("{stamp}-{n}"));
             n += 1;
         }
-        fs::rename(&dest, &older)?;
-        let _ = fs::write(older.join("device.txt"), device);
+        let older_name = older.file_name().ok_or_else(|| protocol("invalid archive name"))?;
+        copies.rename(copy_name, &archive, older_name)?;
+        let _ = saves::write_file(&older.join("device.txt"), |f| f.write_all(device.as_bytes()));
         prune(archive_dir)?;
     }
     write_set(files, &dest)
@@ -498,9 +567,9 @@ pub fn copy_files(copy: &Path) -> Vec<(String, PathBuf)> {
         for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
             let path = entry.path();
             let child = format!("{name}/{}", entry.file_name().to_string_lossy());
-            if path.is_dir() && depth < 16 {
+            if entry.file_type().is_ok_and(|m| m.is_dir()) && depth < 16 {
                 walk(&path, &child, out, depth + 1);
-            } else if path.is_file() {
+            } else if entry.file_type().is_ok_and(|m| m.is_file()) && saves::parse_name(&child).is_some() {
                 out.push((child, path));
             }
         }
@@ -508,7 +577,7 @@ pub fn copy_files(copy: &Path) -> Vec<(String, PathBuf)> {
     let mut out = Vec::new();
     // The first level is the root token without its brackets (`winAppData`);
     // a file there is the copy's own bookkeeping (`device.txt`).
-    for entry in fs::read_dir(copy).into_iter().flatten().flatten().filter(|e| e.path().is_dir()) {
+    for entry in fs::read_dir(copy).into_iter().flatten().flatten().filter(|e| e.file_type().is_ok_and(|m| m.is_dir())) {
         walk(&entry.path(), &format!("<{}>", entry.file_name().to_string_lossy()), &mut out, 0);
     }
     out.sort();
@@ -519,13 +588,26 @@ pub fn copy_files(copy: &Path) -> Vec<(String, PathBuf)> {
 /// [`roots`] saying where each root token is. Returns how many files it wrote;
 /// a file whose root is not here is left out.
 pub fn restore_copy(copy: &Path, roots: &Roots) -> Result<usize> {
+    restore_copy_inner(copy, roots, None)
+}
+
+/// Restore only a kept copy whose canonical names still belong to the
+/// game's current save specification; reject an unexpected entry before
+/// overwriting any local file.
+pub fn restore_copy_checked(copy: &Path, roots: &Roots, spec: &SaveSpec) -> Result<usize> {
+    restore_copy_inner(copy, roots, Some(spec))
+}
+fn restore_copy_inner(copy: &Path, roots: &Roots, spec: Option<&SaveSpec>) -> Result<usize> {
+    let files = copy_files(copy);
+    if spec.is_some_and(|spec| files.iter().any(|(name, _)| !spec.matches(name))) {
+        return Err(protocol("kept copy includes a file outside the approved game saves"));
+    }
     let mut written = 0;
-    for (name, from) in copy_files(copy) {
-        let Some(to) = saves::local_path(&name, roots) else { continue };
-        if let Some(parent) = to.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::copy(&from, &to)?;
+    for (name, from) in files {
+        let Some((token, _)) = saves::parse_name(&name) else { continue };
+        if !roots.contains_key(token) { continue; }
+        let to = saves::local_path(&name, roots).ok_or_else(|| protocol("unsafe restore destination"))?;
+        saves::copy_file(&from, &to)?;
         written += 1;
     }
     Ok(written)
@@ -537,7 +619,7 @@ pub fn archived(archive_dir: &Path) -> Vec<PathBuf> {
         .into_iter()
         .flatten()
         .flatten()
-        .filter(|e| e.file_name().to_str().and_then(|n| n.get(..16)).is_some_and(is_stamp) && e.path().is_dir())
+        .filter(|e| e.file_name().to_str().and_then(|n| n.get(..16)).is_some_and(is_stamp) && e.file_type().is_ok_and(|m| m.is_dir()))
         .map(|e| e.path())
         .collect();
     out.sort();
@@ -547,7 +629,10 @@ pub fn archived(archive_dir: &Path) -> Vec<PathBuf> {
 fn prune(archive_dir: &Path) -> Result<()> {
     let all = archived(archive_dir);
     for old in &all[..all.len().saturating_sub(ARCHIVED)] {
-        fs::remove_dir_all(old)?;
+        let dir = saves::directory(archive_dir, false)?;
+        if let Some(name) = old.file_name() {
+            dir.remove_dir_all(name)?;
+        }
     }
     Ok(())
 }
@@ -560,10 +645,7 @@ fn write_set(files: Vec<(String, PathBuf)>, dest: &Path) -> Result<()> {
         for part in parts {
             target.push(part);
         }
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::copy(&path, &target)?;
+        saves::copy_file(&path, &target)?;
     }
     Ok(())
 }

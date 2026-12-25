@@ -3,7 +3,6 @@
 //! save catalog, library and context adapters.
 
 use std::collections::HashMap;
-use std::fs;
 use std::io::{Read, Write};
 use std::path::PathBuf;
 
@@ -16,7 +15,7 @@ use crate::library::Change;
 use crate::manifest::{self, Manifest};
 use crate::proto::{check_announcements, Announcements, GameRef, Launch, Offer, Request, Response, StreamAsk, Watch, NOT_OFFERED};
 use crate::saves::{self, Roots, SaveSpec};
-use crate::savesync::{entry_for, keep_copy, receive_file, send_contents};
+use crate::savesync::{entry_from, keep_copy, receive_file, send_reader};
 use crate::{Error, Result, FEATURES, PROTOCOL_VERSION};
 
 pub trait Host: Send + Sync {
@@ -243,13 +242,13 @@ fn session<S: Read + Write>(
                 None => Ok(Response::Manifest { files: Vec::new() }),
             },
             Request::FileGet { game, name } => match spec_of(&game) {
-                Some((spec, roots)) if spec.matches(&name) => match saves::local_path(&name, &roots).filter(|p| p.is_file()) {
+                Some((spec, roots)) if spec.matches(&name) => match saves::local_path(&name, &roots).and_then(|p| saves::open_file(&p).ok()) {
                     // The header states the digest, so the file is read
                     // now; a change under it fails the handheld's check.
-                    Some(path) => match entry_for(&name, &path) {
+                    Some(mut source) => match entry_from(&name, &mut source) {
                         Ok(file) => {
                             ch.send_json(&Response::File { file: file.clone() })?;
-                            send_contents(ch, &path, file.size)?;
+                            send_reader(ch, &mut source, file.size)?;
                             synced.entry(game).or_default().sent += 1;
                             continue;
                         }
@@ -442,8 +441,10 @@ fn apply(host: &dyn Host, game: &GameRef, spec: &SaveSpec, roots: &Roots, remove
         if !spec.matches(name) {
             continue;
         }
-        if let Some(path) = saves::local_path(name, roots) {
-            match fs::remove_file(&path) {
+        if let Some((token, _)) = saves::parse_name(name) {
+            if !roots.contains_key(token) { continue; }
+            let path = saves::local_path(name, roots).ok_or_else(|| crate::error::protocol("unsafe save deletion destination"))?;
+            match saves::remove_file(&path) {
                 Ok(()) => removed += 1,
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                 Err(e) => return Err(e.into()),

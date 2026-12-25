@@ -5,7 +5,14 @@
 //! the path below it with forward slashes, compared without case.
 
 use std::collections::BTreeMap;
+use std::fs::File;
+#[cfg(test)]
 use std::fs;
+use std::io::{self, Read, Write};
+use cap_std::{ambient_authority, fs::{Dir, OpenOptions}};
+use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
+#[cfg(unix)]
+use cap_fs_ext::OpenOptionsSyncExt;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -55,7 +62,7 @@ pub fn split(pattern: &str) -> Option<(&'static str, Vec<String>)> {
 
 /// Whether a component is safe to create on any of the three systems.
 fn safe_component(part: &str) -> bool {
-    !part.is_empty() && part != "." && part != ".." && !part.contains(['/', '\\', ':', '\0'])
+    !part.is_empty() && part != "." && part != ".." && !part.contains(['/', '\\', ':', '\0']) && !part.to_lowercase().ends_with(PART_SUFFIX)
 }
 
 /// A canonical name's token and components, or None when it is malformed or
@@ -125,15 +132,16 @@ fn has_glob(part: &str) -> bool {
 
 /// The entries of a folder, skipping links: a save set never follows one.
 fn entries(dir: &Path) -> Vec<(String, PathBuf, bool)> {
-    let Ok(read) = fs::read_dir(dir) else { return Vec::new() };
+    let Ok(handle) = directory(dir, false) else { return Vec::new() };
+    let Ok(read) = handle.entries() else { return Vec::new() };
     let mut out = Vec::new();
     for entry in read.flatten() {
         let Ok(kind) = entry.file_type() else { continue };
-        if kind.is_symlink() {
+        if !kind.is_file() && !kind.is_dir() {
             continue;
         }
         let Some(name) = entry.file_name().to_str().map(str::to_string) else { continue };
-        out.push((name, entry.path(), kind.is_dir()));
+        out.push((name.clone(), dir.join(name), kind.is_dir()));
     }
     out.sort();
     out
@@ -228,14 +236,123 @@ pub const PART_SUFFIX: &str = ".dtpart";
 pub fn local_path(name: &str, roots: &Roots) -> Option<PathBuf> {
     let (token, parts) = parse_name(name)?;
     let mut path = roots.get(token)?.clone();
-    for part in parts {
-        let existing = entries(&path).into_iter().find(|(child, _, _)| child.to_lowercase() == part.to_lowercase());
-        path = match existing {
-            Some((_, p, _)) => p,
-            None => path.join(part),
+    for (i, part) in parts.iter().enumerate() {
+        // Do not mistake skipped links for missing paths; ambiguous case aliases
+        // also cannot name a unique portable save.
+        let handle = match directory(&path, false) {
+            Ok(handle) => handle,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                path.extend(&parts[i..]);
+                break;
+            }
+            Err(_) => return None,
         };
+        let mut hits = handle.entries().ok()?.filter_map(Result::ok).filter(|e| e.file_name().to_string_lossy().to_lowercase() == part.to_lowercase());
+        if let Some(hit) = hits.next() {
+            if hits.next().is_some() { return None; }
+            let kind = hit.file_type().ok()?;
+            if if i + 1 == parts.len() { !kind.is_file() } else { !kind.is_dir() } { return None; }
+            path.push(hit.file_name());
+        } else {
+            path.push(part);
+        }
     }
     Some(path)
+}
+
+/// Open from an ambient filesystem root (or current directory), then retain
+/// directory capabilities for every component. No component below that
+/// anchor may be a symbolic link. Do not use this to canonicalize peer paths.
+pub(crate) fn directory(path: &Path, create: bool) -> io::Result<Dir> {
+    if path.as_os_str().is_empty() || path == Path::new(".") {
+        return Dir::open_ambient_dir(".", ambient_authority());
+    }
+    let Some(parent) = path.parent() else {
+        return Dir::open_ambient_dir(path, ambient_authority());
+    };
+    let name = path.file_name().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "invalid save directory"))?;
+    let dir = directory(parent, create)?;
+    match dir.open_dir_nofollow(name) {
+        Ok(child) => Ok(child),
+        Err(e) if create && e.kind() == io::ErrorKind::NotFound => {
+            match dir.create_dir(name) {
+                Ok(()) => {},
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {},
+                Err(e) => return Err(e),
+            }
+            dir.open_dir_nofollow(name)
+        },
+        Err(e) => Err(e),
+    }
+}
+
+fn parent(path: &Path, create: bool) -> io::Result<(Dir, &std::ffi::OsStr)> {
+    let p = path.parent().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "save has no parent"))?;
+    let name = path.file_name().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "save has no name"))?;
+    Ok((directory(p, create)?, name))
+}
+
+fn regular(dir: &Dir, name: &std::ffi::OsStr, missing: bool) -> io::Result<()> {
+    match dir.symlink_metadata(name) {
+        Ok(m) if m.is_file() => Ok(()),
+        Ok(_) => Err(io::Error::new(io::ErrorKind::PermissionDenied, "only regular save files are allowed")),
+        Err(e) if missing && e.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
+pub(crate) fn open_file(path: &Path) -> io::Result<File> {
+    let (dir, name) = parent(path, false)?;
+    regular(&dir, name, false)?;
+    let mut opts = OpenOptions::new();
+    opts.read(true).follow(FollowSymlinks::No);
+    #[cfg(unix)]
+    opts.nonblock(true);
+    let file = dir.open_with(name, &opts)?.into_std();
+    if !file.metadata()?.is_file() {
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "only regular save files are allowed"));
+    }
+    Ok(file)
+}
+
+pub(crate) fn read_file(path: &Path) -> io::Result<Vec<u8>> {
+    let mut data = Vec::new();
+    open_file(path)?.read_to_end(&mut data)?;
+    Ok(data)
+}
+
+/// Replace a regular save atomically. A pre-existing staging file is
+/// never opened, truncated or removed, even if it is a dangling link.
+pub(crate) fn write_file<E: From<io::Error>>(path: &Path, write: impl FnOnce(&mut File) -> Result<(), E>) -> Result<(), E> {
+    let (dir, name) = parent(path, true)?;
+    regular(&dir, name, true)?;
+    let mut partial = std::ffi::OsString::from(".");
+    partial.push(name);
+    partial.push(PART_SUFFIX);
+    let mut opts = OpenOptions::new();
+    opts.write(true).create_new(true).follow(FollowSymlinks::No);
+    let mut file = dir.open_with(&partial, &opts)?.into_std();
+    let outcome = write(&mut file).and_then(|()| {
+        file.flush()?;
+        file.sync_all()?;
+        drop(file);
+        regular(&dir, name, true)?;
+        dir.rename(&partial, &dir, name)?;
+        Ok(())
+    });
+    if outcome.is_err() { let _ = dir.remove_file(&partial); }
+    outcome
+}
+
+pub(crate) fn copy_file(src: &Path, dest: &Path) -> io::Result<()> {
+    let mut input = open_file(src)?;
+    write_file(dest, |out| { io::copy(&mut input, out)?; Ok(()) })
+}
+
+pub(crate) fn remove_file(path: &Path) -> io::Result<()> {
+    let (dir, name) = parent(path, false)?;
+    regular(&dir, name, false)?;
+    dir.remove_file(name)
 }
 
 #[cfg(test)]
