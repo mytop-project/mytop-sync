@@ -47,6 +47,9 @@ impl Host for TestHost {
             _ => None,
         }
     }
+    fn save_file_policy(&self, game: &GameRef) -> Option<droidtop_agent_core::server::SaveFilePolicy> {
+        (game.key == "rom:gba/demo").then(|| droidtop_agent_core::server::SaveFilePolicy { name: "<winAppData>/Demo.srm".into(), max_bytes: 16 })
+    }
     fn archive_dir(&self, _game: &GameRef) -> PathBuf {
         self.archive.clone()
     }
@@ -689,5 +692,36 @@ fn save_scan_and_remote_manifest_reject_aliased_directories() {
     assert!(saves::collect_checked(&spec, &r).is_err());
     let entry = |name: &str| FileEntry { name: name.into(), size: 1, mtime_ms: 0, sha256: "0".repeat(64) };
     assert!(savesync::checked_entries(&spec, &[entry("<winAppData>/Game/Foo/a.sav"), entry("<winAppData>/Game/foo/b.sav")]).is_err());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn console_host_itself_refuses_descendants_and_over_limit_raw_writes() {
+    use droidtop_agent_core::proto::{Request, Response};
+    use droidtop_agent_core::manifest::FileEntry;
+    use sha2::{Digest, Sha256};
+    let dir = temp("console-policy");
+    let r = roots(&dir);
+    let root = r["<winAppData>"].clone();
+    let host = Box::leak(Box::new(TestHost {
+        roots: r, archive: dir.join("archive"), library: Mutex::new(Library::default()),
+        records: Mutex::new(Records::new()), app_running: false, synced: Mutex::new(Vec::new()), adapters: dir.join("adapters"),
+    }));
+    let game = GameRef { key: "rom:gba/demo".into(), title: "Demo".into() };
+    session(host, |ch| {
+        for (name, bytes) in [("<winAppData>/Demo.srm/private", vec![1]), ("<winAppData>/Demo.srm", vec![2; 17])] {
+            let file = FileEntry { name: name.into(), size: bytes.len() as u64, mtime_ms: 0, sha256: format!("{:x}", Sha256::digest(&bytes)) };
+            ch.send_json(&Request::FilePut { game: game.clone(), file }).unwrap();
+            ch.send(&bytes).unwrap();
+            assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Error { .. }));
+        }
+        assert!(!root.join("Demo.srm").exists());
+        let bytes = b"valid";
+        ch.send_json(&Request::FilePut { game: game.clone(), file: FileEntry { name: "<winAppData>/Demo.srm".into(), size: bytes.len() as u64,
+            mtime_ms: 1000, sha256: format!("{:x}", Sha256::digest(bytes)) } }).unwrap();
+        ch.send(bytes).unwrap();
+        assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Ok));
+    });
+    assert_eq!(fs::read(root.join("Demo.srm")).unwrap(), b"valid");
     fs::remove_dir_all(dir).unwrap();
 }

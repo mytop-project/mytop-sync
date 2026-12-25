@@ -18,6 +18,19 @@ use crate::saves::{self, Roots, SaveSpec};
 use crate::savesync::{entry_from, keep_copy, receive_file, send_reader};
 use crate::{Error, Result, FEATURES, PROTOCOL_VERSION};
 
+/// Local host policy for the initial opt-in single-file console save.
+/// This is not a protocol field: the peer still sees an ordinary SaveSpec.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SaveFilePolicy {
+    pub name: String,
+    pub max_bytes: u64,
+}
+impl SaveFilePolicy {
+    pub fn allows(&self, name: &str, size: u64) -> bool {
+        saves::parse_name(name).is_some() && manifest::key(name) == manifest::key(&self.name) && size <= self.max_bytes
+    }
+}
+
 pub trait Host: Send + Sync {
     /// This computer's name, as the handheld shows it.
     fn name(&self) -> String;
@@ -44,6 +57,10 @@ pub trait Host: Send + Sync {
     fn syncs_contexts(&self, peer: &PeerId) -> bool;
     /// Where [`game`] keeps its saves, and this computer's folder for each token.
     fn saves(&self, game: &GameRef) -> Option<(SaveSpec, Roots)>;
+    /// A ROM is not allowed to inherit an arbitrary folder template. The host
+    /// must supply this explicit current local policy before console saves.
+    fn save_file_policy(&self, _game: &GameRef) -> Option<SaveFilePolicy> { None }
+
     /// [`game`]'s archive here: the copies kept per device, and older ones.
     fn archive_dir(&self, game: &GameRef) -> PathBuf;
     /// [`game`]'s folder on this computer and the version it has, for a
@@ -207,7 +224,20 @@ fn session<S: Read + Write>(
             ch.send_json(&refusal)?;
             continue;
         }
-        let spec_of = |game: &GameRef| host.saves(game);
+        let policy_of = |game: &GameRef| host.save_file_policy(game);
+        let spec_of = |game: &GameRef| {
+            let (spec, roots) = host.saves(game)?;
+            match policy_of(game) {
+                Some(policy) if spec.patterns.len() == 1 && spec.patterns[0] == policy.name => Some((spec, roots)),
+                Some(_) => None,
+                None if game.key.starts_with("rom:") => None,
+                None => Some((spec, roots)),
+            }
+        };
+        let permits = |game: &GameRef, name: &str, size: u64| match policy_of(game) {
+            Some(policy) => policy.allows(name, size),
+            None => !game.key.starts_with("rom:"),
+        };
         let reply = match request {
             Request::Bye => return Ok(()),
             Request::Hello { disco, features: theirs, .. } => {
@@ -232,20 +262,26 @@ fn session<S: Read + Write>(
             Request::SaveSpec { game } => Ok(Response::SaveSpec { spec: spec_of(&game).map(|(s, _)| s) }),
             Request::SaveManifest { game } => match spec_of(&game) {
                 Some((spec, roots)) => saves::collect_checked(&spec, &roots).and_then(manifest::checked)
-                    .map(|m| Response::Manifest { files: m.into_values().collect() }),
+                    .and_then(|m| {
+                        if m.values().any(|f| !permits(&game, &f.name, f.size)) {
+                            return Err(crate::error::protocol("save set exceeds its current approved file policy"));
+                        }
+                        Ok(Response::Manifest { files: m.into_values().collect() })
+                    }),
                 None => Ok(Response::Manifest { files: Vec::new() }),
             },
             Request::FileGet { game, name } => match spec_of(&game) {
-                Some((spec, roots)) if spec.matches(&name) => match saves::local_path(&name, &roots).and_then(|p| saves::open_file(&p).ok()) {
+                Some((spec, roots)) if spec.matches(&name) && permits(&game, &name, 0) => match saves::local_path(&name, &roots).and_then(|p| saves::open_file(&p).ok()) {
                     // The header states the digest, so the file is read
                     // now; a change under it fails the handheld's check.
                     Some(mut source) => match entry_from(&name, &mut source) {
-                        Ok(file) => {
+                        Ok(file) if permits(&game, &file.name, file.size) => {
                             ch.send_json(&Response::File { file: file.clone() })?;
                             send_reader(ch, &mut source, file.size)?;
                             synced.entry(game).or_default().sent += 1;
                             continue;
                         }
+                        Ok(_) => Err(crate::error::protocol("save exceeds its current approved file policy")),
                         Err(e) => Err(e),
                     },
                     None => Err(Error::Protocol(format!("{name} is not on this computer"))),
@@ -256,7 +292,7 @@ fn session<S: Read + Write>(
                 // The contents follow the header whatever happens, so they
                 // are read in full before a refusal is sent.
                 let target = match spec_of(&game) {
-                    Some((spec, roots)) if spec.matches(&file.name) => saves::local_path(&file.name, &roots),
+                    Some((spec, roots)) if spec.matches(&file.name) && permits(&game, &file.name, file.size) => saves::local_path(&file.name, &roots),
                     _ => None,
                 };
                 match target {
@@ -274,11 +310,11 @@ fn session<S: Read + Write>(
                 }
             }
             Request::SaveApply { game, remove, archive } => match spec_of(&game) {
-                Some((spec, roots)) => apply(host, &game, &spec, &roots, &remove, archive).map(|removed| {
+                Some((spec, roots)) if remove.iter().all(|name| permits(&game, name, 0)) => apply(host, &game, &spec, &roots, &remove, archive).map(|removed| {
                     synced.entry(game).or_default().removed += removed;
                     Response::Ok
                 }),
-                None => Err(Error::Protocol("this computer knows no saves for that game".into())),
+                _ => Err(Error::Protocol("this computer knows no authorized saves for that game".into())),
             },
             Request::GameFiles { game } => match host.game_source(&game) {
                 Some(source) => source.describe(&game).map(|folder| Response::GameFiles { folder }),
@@ -428,6 +464,12 @@ fn refusal(host: &dyn Host, peer: &PeerId, request: &Request) -> Option<Response
 fn apply(host: &dyn Host, game: &GameRef, spec: &SaveSpec, roots: &Roots, remove: &[String], archive: bool) -> Result<usize> {
     let listed = saves::collect_checked(spec, roots)?;
     let current = manifest::checked(listed.clone())?;
+    if game.key.starts_with("rom:") {
+        let policy = host.save_file_policy(game).ok_or_else(|| crate::error::protocol("console save policy was withdrawn"))?;
+        if current.values().any(|f| !policy.allows(&f.name, f.size)) {
+            return Err(crate::error::protocol("save set exceeds its current approved file policy"));
+        }
+    }
     // Reject the whole invalid deletion list before preserving or mutating.
     if remove.iter().any(|name| !spec.matches(name)) {
         return Err(crate::error::protocol("save deletion is outside the approved specification"));
