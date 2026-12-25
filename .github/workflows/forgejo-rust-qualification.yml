@@ -38,7 +38,7 @@ jobs:
           lock_hash="$(sha256sum Cargo.lock | cut -d' ' -f1)"
           cache="/opt/omw-ci/vendor/mytop-sync/$lock_hash"
           test -r "$cache/Cargo.lock" || { echo "No admitted dependency closure for Cargo.lock SHA256 $lock_hash" >&2; exit 1; }
-          cmp Cargo.lock "$cache/Cargo.lock"
+          test "$(sha256sum "$cache/Cargo.lock" | cut -d' ' -f1)" = "$lock_hash" || { echo "Cached Cargo.lock digest differs from the exact checkout." >&2; exit 1; }
           test -r "$cache/config.toml"
           test ! -w "$cache" && test ! -w "$cache/vendor" || { echo "The admitted vendor cache must be read-only." >&2; exit 1; }
           test -z "$(find "$cache" -type l -print -quit)"
