@@ -52,10 +52,23 @@ pub trait Host: Send + Sync {
     fn game_folder(&self, _game: &GameRef) -> Option<(PathBuf, Option<String>)> {
         None
     }
+    /// An exact copy source. Existing folder hosts keep their default; ROM
+    /// hosts must explicitly select the file rather than its containing folder.
+    fn game_source(&self, game: &GameRef) -> Option<crate::gamecopy::GameSource> {
+        self.game_folder(game).map(|(path, version)| crate::gamecopy::GameSource::Folder { path, version })
+    }
     /// Where a game folder a handheld sends is made: one of the person's game
     /// folders here, or why there is none.
     fn game_inbox(&self) -> std::result::Result<PathBuf, String> {
         Err("this computer takes no games".into())
+    }
+    /// A ROM must be placed in an explicitly selected console library, not
+    /// silently into a generic game folder.
+    fn game_inbox_for(&self, game: &GameRef) -> std::result::Result<PathBuf, String> {
+        if game.key.starts_with("rom:") {
+            return Err("this computer has not selected a destination for that ROM".into());
+        }
+        self.game_inbox()
     }
     /// A game folder a handheld sent is in place.
     fn game_arrived(&self, _game: &GameRef, _folder: &std::path::Path) {}
@@ -274,18 +287,18 @@ fn session<S: Read + Write>(
                 }),
                 None => Err(Error::Protocol("this computer knows no saves for that game".into())),
             },
-            Request::GameFiles { game } => match host.game_folder(&game) {
-                Some((folder, version)) => crate::gamecopy::describe(&folder, version).map(|folder| Response::GameFiles { folder }),
+            Request::GameFiles { game } => match host.game_source(&game) {
+                Some(source) => source.describe(&game).map(|folder| Response::GameFiles { folder }),
                 None => Err(Error::Protocol(format!("{} is not installed on this computer", game.title))),
             },
-            Request::GameFileGet { game, path, offset } => match host.game_folder(&game) {
-                Some((folder, _)) => match crate::gamecopy::send_file(ch, &folder, &path, offset) {
+            Request::GameFileGet { game, path, offset } => match host.game_source(&game) {
+                Some(source) => match source.send(ch, &game, &path, offset) {
                     Ok(()) => continue,
                     Err(e) => Err(e),
                 },
                 None => Err(Error::Protocol(format!("{} is not installed on this computer", game.title))),
             },
-            Request::GamePutStart { game, folder } => match host.game_inbox() {
+            Request::GamePutStart { game, folder } => match host.game_inbox_for(&game) {
                 Ok(parent) => crate::gamecopy::Incoming::start_for_peer(&parent, folder, &peer, &game).map(|(inc, have)| {
                     incoming = Some((game, inc));
                     Response::GamePutHave { have }

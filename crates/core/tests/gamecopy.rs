@@ -11,10 +11,10 @@ use std::thread;
 
 use droidtop_agent_core::channel::Channel;
 use droidtop_agent_core::context::{AdapterOffer, RecordChange, Records};
-use droidtop_agent_core::gamecopy::{self, PART};
+use droidtop_agent_core::gamecopy::{self, GameSource, PART};
 use droidtop_agent_core::keys::{DeviceKey, PeerId};
 use droidtop_agent_core::library::Change;
-use droidtop_agent_core::proto::{GameRef, Request};
+use droidtop_agent_core::proto::{GameRef, Request, Response};
 use droidtop_agent_core::saves::{Roots, SaveSpec};
 use droidtop_agent_core::server::{serve, Host};
 use droidtop_agent_core::Result;
@@ -55,8 +55,23 @@ impl Host for Pc {
     fn game_folder(&self, game: &GameRef) -> Option<(PathBuf, Option<String>)> {
         (game.key == "title:testgame").then(|| (self.game.clone(), Some("1.1".into())))
     }
+    fn game_source(&self, game: &GameRef) -> Option<GameSource> {
+        match game.key.as_str() {
+            "rom:snes/selected" => Some(GameSource::SingleFile { path: self.game.join("Selected.sfc"), version: Some("1.1".into()) }),
+            // An outdated host exposes a folder for this ROM. Core must stop it.
+            "rom:snes/legacy" => Some(GameSource::Folder { path: self.game.clone(), version: None }),
+            _ => self.game_folder(game).map(|(path, version)| GameSource::Folder { path, version }),
+        }
+    }
     fn game_inbox(&self) -> std::result::Result<PathBuf, String> {
         Ok(self.inbox.clone())
+    }
+    fn game_inbox_for(&self, game: &GameRef) -> std::result::Result<PathBuf, String> {
+        if game.key == "rom:snes/selected" {
+            Ok(self.inbox.join("snes"))
+        } else {
+            self.game_inbox()
+        }
     }
 }
 
@@ -284,4 +299,70 @@ fn a_push_retries_only_the_authenticated_partial_and_checks_complete_files() {
             .unwrap();
     assert_eq!(copied.folder, inbox.join("Testgame v1.2"));
     same_tree(&mine, &copied.folder);
+}
+
+#[test]
+fn one_rom_is_selected_and_verified_both_ways() {
+    let console = temp("pc-roms");
+    let selected = console.join("Selected.sfc");
+    let bytes: Vec<u8> = (0..2_500_000u32).map(|i| (i % 251) as u8).collect();
+    fs::write(&selected, &bytes).unwrap();
+    fs::write(console.join("Sibling.sfc"), b"other game").unwrap();
+    fs::write(console.join("Selected.srm"), b"separate save").unwrap();
+    let inbox = temp("pc-rom-inbox");
+    fs::create_dir(inbox.join("snes")).unwrap();
+    let shelf = temp("hh-roms");
+    let host: &'static Pc = Box::leak(Box::new(Pc { game: console.clone(), inbox: inbox.clone() }));
+    let game = GameRef { key: "rom:snes/selected".into(), title: "Selected".into() };
+    let legacy = GameRef { key: "rom:snes/legacy".into(), title: "Legacy".into() };
+    let pc = DeviceKey::generate();
+    let hh = DeviceKey::generate();
+    session_as(host, &pc, &hh, |ch| {
+        ch.send_json(&Request::GameFiles { game: game.clone() }).unwrap();
+        match ch.recv_json::<Response>().unwrap() {
+            Response::GameFiles { folder } => {
+                assert_eq!(folder.files.len(), 1);
+                assert_eq!(folder.files[0].path, "Selected.sfc");
+                assert_eq!(folder.bytes(), bytes.len() as u64);
+            }
+            other => panic!("expected manifest, got {other:?}"),
+        }
+        for (g, path) in [(&game, "Sibling.sfc"), (&game, "Selected.srm"), (&legacy, "Sibling.sfc")] {
+            ch.send_json(&Request::GameFileGet { game: g.clone(), path: path.into(), offset: 0 }).unwrap();
+            assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Error { .. }));
+        }
+        ch.send_json(&Request::GameFiles { game: legacy.clone() }).unwrap();
+        assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Error { .. }));
+        assert!(gamecopy::pull_expected(ch, &game, &shelf, "Selected", Some("1.0"), &mut |_, _| {}).is_err());
+        assert_eq!(fs::read_dir(&shelf).unwrap().count(), 0);
+    });
+    session_as(host, &pc, &hh, |ch| {
+        let interrupted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _ = gamecopy::pull_expected(ch, &game, &shelf, "Selected", Some("1.1"), &mut |done, _| {
+                assert!(done < 1_000_000, "fixture interruption");
+            });
+        }));
+        assert!(interrupted.is_err());
+    });
+    let held = fs::metadata(shelf.join(format!("Selected{PART}/Selected.sfc"))).unwrap().len();
+    let copied =
+        session_as(host, &pc, &hh, |ch| gamecopy::pull_expected(ch, &game, &shelf, "Selected", Some("1.1"), &mut |_, _| {}).unwrap());
+    assert_eq!(copied.bytes, bytes.len() as u64 - held);
+    assert_eq!(copied.files, 1);
+    assert_eq!(fs::read(copied.folder.join("Selected.sfc")).unwrap(), bytes);
+    assert_eq!(fs::read_dir(&copied.folder).unwrap().count(), 1);
+    let source = GameSource::SingleFile { path: copied.folder.join("Selected.sfc"), version: Some("1.1".into()) };
+    let sent = session_as(host, &pc, &hh, |ch| gamecopy::push_source(ch, &game, &source, "Selected", &mut |_, _| {}).unwrap());
+    assert_eq!(sent.folder, inbox.join("snes/Selected"));
+    assert_eq!(fs::read(sent.folder.join("Selected.sfc")).unwrap(), bytes);
+    assert_eq!(fs::read_dir(sent.folder).unwrap().count(), 1);
+
+    // A hostile old client must not place a second file in the selected ROM.
+    let mut unrelated = gamecopy::describe(&console, None).unwrap();
+    unrelated.name = "Another".into();
+    session_as(host, &pc, &hh, |ch| {
+        ch.send_json(&Request::GamePutStart { game: game.clone(), folder: unrelated }).unwrap();
+        assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Error { .. }));
+    });
+    assert_eq!(fs::read_dir(inbox.join("snes")).unwrap().count(), 1);
 }

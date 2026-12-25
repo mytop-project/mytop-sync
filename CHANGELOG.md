@@ -7,6 +7,10 @@ All notable changes to mytop-sync. Versions follow [Semantic Versioning](https:/
 
 ## [0.5.0]
 
+### Added
+- Exact one-file game-copy sources for standalone console ROMs; sibling games and save files are never part of the selection. Existing folder protocol, authenticated resume and integrity checks are reused in both directions. Hosts must opt in to a specific console destination.
+- Callers can require the offered version or exact displayed manifest before any bytes are staged, refusing a stale offer instead of silently copying a newer game.
+
 ### Changed (breaking)
 - The game-copy receiver keeps private staging and verification state. Construct an `Incoming` through its constructor instead of with a struct literal. Existing `start`, `receive` and `finish` calls keep their signatures. The paired server binds a partial copy to the authenticated peer, game and exact version manifest; unbound partials made by old versions or mismatched manifests are refused rather than reused. Move those partials aside or explicitly discard them before retrying. No wire-message shape changes.
 

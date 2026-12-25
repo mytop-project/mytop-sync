@@ -8,8 +8,10 @@
 //! place. The previous version stays playable, and rolling back is choosing
 //! it. The copy is made in `<name>.dtpart/` and renamed into place only when
 //! every file arrived whole. A copy that stops is picked up where it
-//! stopped: a file already the right size and time is kept, and a shorter
-//! one is continued from where it ends.
+//! stopped: staged bytes are bound to the authenticated game and peer, and
+//! every file is verified against the sender's full SHA-256, including any
+//! prefix already held. A standalone ROM is a one-file version folder,
+//! never the console directory that happens to contain it.
 //!
 //! On the wire: a manifest of the folder (relative paths, sizes, times), then
 //! one file at a time, in [`CHUNK`] pieces from an offset, followed by the
@@ -94,6 +96,82 @@ pub fn describe(root: &Path, version: Option<String>) -> Result<GameFolder> {
     let folder = GameFolder { name, version, files };
     validate_manifest(&folder)?;
     Ok(folder)
+}
+
+/// What a host explicitly selects for transfer. A single ROM is not a
+/// directory, and a peer cannot expand that selection to a sibling file.
+#[derive(Debug, Clone)]
+pub enum GameSource {
+    Folder { path: PathBuf, version: Option<String> },
+    SingleFile { path: PathBuf, version: Option<String> },
+}
+
+impl GameSource {
+    pub fn describe(&self, game: &GameRef) -> Result<GameFolder> {
+        if game.key.starts_with("rom:") && !matches!(self, Self::SingleFile { .. }) {
+            return Err(protocol("a ROM copy needs one explicitly selected file"));
+        }
+        let folder = match self {
+            Self::Folder { path, version } => describe(path, version.clone())?,
+            Self::SingleFile { path, version } => {
+                let (parent, name) = selected_file(path)?;
+                let file = open_regular(&parent, &name, false, false)?;
+                let meta = file.metadata()?;
+                let modified = meta
+                    .modified()?
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_millis() as i64)
+                    .unwrap_or_else(|e| -(e.duration().as_millis() as i64));
+                let folder_name = path
+                    .file_stem()
+                    .and_then(|n| n.to_str())
+                    .filter(|name| safe_folder_name(name))
+                    .ok_or_else(|| protocol("the ROM has no usable folder name"))?;
+                GameFolder {
+                    name: folder_name.to_string(),
+                    version: version.clone(),
+                    files: vec![GameFile { path: name, size: meta.len(), mtime_ms: modified }],
+                }
+            }
+        };
+        validate_game_manifest(game, &folder)?;
+        Ok(folder)
+    }
+
+    pub fn send<S: Read + Write>(&self, ch: &mut Channel<S>, game: &GameRef, name: &str, offset: u64) -> Result<()> {
+        if game.key.starts_with("rom:") && !matches!(self, Self::SingleFile { .. }) {
+            return Err(protocol("a ROM copy needs one explicitly selected file"));
+        }
+        match self {
+            Self::Folder { path, .. } => send_file(ch, path, name, offset),
+            Self::SingleFile { path, .. } => {
+                let (parent, selected) = selected_file(path)?;
+                if selected != name {
+                    return Err(protocol("only the selected game file may be copied"));
+                }
+                send_open_file(ch, open_regular(&parent, &selected, false, false)?, name, offset)
+            }
+        }
+    }
+}
+
+fn selected_file(path: &Path) -> Result<(Dir, String)> {
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .filter(|name| safe_relative(name) && !name.contains('/'))
+        .ok_or_else(|| protocol("the selected game file has no usable name"))?;
+    let parent = path.parent().ok_or_else(|| protocol("the selected file has no parent"))?;
+    Ok((source_dir(parent)?, name.to_owned()))
+}
+
+/// ROM manifests have one flat filename even if an older host offers a
+/// whole console directory. Reject those before staging or requesting data.
+fn validate_game_manifest(game: &GameRef, folder: &GameFolder) -> Result<u64> {
+    if game.key.starts_with("rom:") && (folder.files.len() != 1 || folder.files[0].path.contains('/')) {
+        return Err(protocol("a ROM copy must contain only its selected file"));
+    }
+    validate_manifest(folder)
 }
 
 fn source_dir(path: &Path) -> Result<Dir> {
@@ -252,7 +330,10 @@ pub fn send_file<S: Read + Write>(ch: &mut Channel<S>, root: &Path, path: &str, 
     }
     let root = source_dir(root)?;
     let (dir, name) = parent_and_name(&root, path, false)?;
-    let mut file = open_regular(&dir, &name, false, false)?;
+    send_open_file(ch, open_regular(&dir, &name, false, false)?, path, offset)
+}
+
+fn send_open_file<S: Read + Write>(ch: &mut Channel<S>, mut file: File, path: &str, offset: u64) -> Result<()> {
     let before = file.metadata()?;
     let size = before.len();
     let mut hasher = Sha256::new();
@@ -478,6 +559,48 @@ pub fn pull<S: Read + Write>(
     folder_name: &str,
     progress: &mut dyn Progress,
 ) -> Result<Copied> {
+    pull_checked(ch, game, parent, folder_name, Expected::Anything, progress)
+}
+
+/// Copies only the version the user accepted from the library offer. An
+/// absent version is an explicit expectation, not a wildcard.
+pub fn pull_expected<S: Read + Write>(
+    ch: &mut Channel<S>,
+    game: &GameRef,
+    parent: &Path,
+    folder_name: &str,
+    expected_version: Option<&str>,
+    progress: &mut dyn Progress,
+) -> Result<Copied> {
+    pull_checked(ch, game, parent, folder_name, Expected::Version(expected_version), progress)
+}
+
+/// Copies only the exact manifest already presented to the caller.
+pub fn pull_manifest<S: Read + Write>(
+    ch: &mut Channel<S>,
+    game: &GameRef,
+    parent: &Path,
+    folder_name: &str,
+    expected: &GameFolder,
+    progress: &mut dyn Progress,
+) -> Result<Copied> {
+    pull_checked(ch, game, parent, folder_name, Expected::Manifest(expected), progress)
+}
+
+enum Expected<'a> {
+    Anything,
+    Version(Option<&'a str>),
+    Manifest(&'a GameFolder),
+}
+
+fn pull_checked<S: Read + Write>(
+    ch: &mut Channel<S>,
+    game: &GameRef,
+    parent: &Path,
+    folder_name: &str,
+    expected: Expected<'_>,
+    progress: &mut dyn Progress,
+) -> Result<Copied> {
     if !safe_folder_name(folder_name) {
         return Err(protocol(format!("{folder_name} is not a folder name")));
     }
@@ -488,9 +611,17 @@ pub fn pull<S: Read + Write>(
         Response::Error { message, .. } => return Err(Error::Remote(message)),
         other => return Err(protocol(format!("expected a game's files, got {other:?}"))),
     };
+    let total = validate_game_manifest(game, &folder)?;
+    let matches = match expected {
+        Expected::Anything => true,
+        Expected::Version(version) => folder.version.as_deref() == version,
+        Expected::Manifest(manifest) => &folder == manifest,
+    };
+    if !matches {
+        return Err(protocol("the offered game changed; refresh the library before copying it"));
+    }
     let binding = Binding { direction: "pull".into(), peer: ch.peer().to_hex(), game: game.key.clone(), folder: folder.clone() };
     let stage = Staging::open(parent, folder_name, &binding, true)?;
-    let total = validate_manifest(&folder)?;
     let mut done: u64 = 0;
     let mut moved: u64 = 0;
     let mut verified = BTreeMap::new();
@@ -528,7 +659,20 @@ pub fn push<S: Read + Write>(
     version: Option<String>,
     progress: &mut dyn Progress,
 ) -> Result<Copied> {
-    let mut folder = describe(source, version)?;
+    let source = GameSource::Folder { path: source.to_path_buf(), version };
+    push_source(ch, game, &source, folder_name, progress)
+}
+
+/// Copies exactly the selected folder or file using the same authenticated
+/// manifest and resumable transfer as a normal game folder.
+pub fn push_source<S: Read + Write>(
+    ch: &mut Channel<S>,
+    game: &GameRef,
+    source: &GameSource,
+    folder_name: &str,
+    progress: &mut dyn Progress,
+) -> Result<Copied> {
+    let mut folder = source.describe(game)?;
     folder.name = folder_name.to_string();
     if !safe_folder_name(folder_name) {
         return Err(protocol(format!("{folder_name} is not a folder name")));
@@ -555,7 +699,7 @@ pub fn push<S: Read + Write>(
         let offset = if held == u64::MAX { 0 } else { held };
         ch.send_json(&Request::GameFilePut { game: game.clone(), path: f.path.clone() })?;
         let before = done;
-        send_file(ch, source, &f.path, offset)?;
+        source.send(ch, game, &f.path, offset)?;
         match ch.recv_json()? {
             Response::Ok => {}
             Response::Error { message, .. } => return Err(Error::Remote(message)),
@@ -565,7 +709,7 @@ pub fn push<S: Read + Write>(
         moved += f.size - offset;
         progress.progress(done, total);
     }
-    let mut final_manifest = describe(source, folder.version.clone())?;
+    let mut final_manifest = source.describe(game)?;
     final_manifest.name = folder.name.clone();
     if final_manifest != folder {
         return Err(protocol("the source game changed during the copy; retry with its current version"));
@@ -604,6 +748,7 @@ impl Incoming {
     }
 
     pub(crate) fn start_for_peer(parent: &Path, folder: GameFolder, peer: &PeerId, game: &GameRef) -> Result<(Incoming, Vec<u64>)> {
+        validate_game_manifest(game, &folder)?;
         Self::start_bound(parent, folder, &peer.to_hex(), &game.key, true)
     }
 
