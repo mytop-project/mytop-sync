@@ -32,6 +32,8 @@ pub mod pairing_io;
 pub mod proto;
 pub mod rendezvous;
 pub mod saves;
+#[cfg(unix)]
+pub mod managed_save;
 pub mod savesync;
 pub mod server;
 pub mod share;
@@ -66,4 +68,6 @@ pub const FEATURES: &[&str] = &[
     "tls",
     "announce",
     "identity",
+    #[cfg(unix)]
+    "managed_exact_save_v1",
 ];

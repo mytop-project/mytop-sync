@@ -57,6 +57,12 @@ pub trait Host: Send + Sync {
     fn syncs_contexts(&self, peer: &PeerId) -> bool;
     /// Where [`game`] keeps its saves, and this computer's folder for each token.
     fn saves(&self, game: &GameRef) -> Option<(SaveSpec, Roots)>;
+    /// Managed hosts opt into exact per-peer/per-game directory authority.
+    /// None means the existing legacy save flow; Some(Err) is a refusal
+    /// and must never fall back to legacy path resolution.
+    #[cfg(unix)]
+    fn managed_save(&self, _peer: &PeerId, _game: &GameRef) -> Option<Result<&crate::managed_save::ManagedSaveFile>> { None }
+
     /// A ROM is not allowed to inherit an arbitrary folder template. The host
     /// must supply this explicit current local policy before console saves.
     fn save_file_policy(&self, _game: &GameRef) -> Option<SaveFilePolicy> { None }
@@ -207,12 +213,62 @@ fn session<S: Read + Write>(
     // What the device said it reads, in its hello: a library change kind it
     // does not know is never sent to it (crate::library::LINK_FEATURE).
     let mut reads_links = false;
+    #[cfg(unix)]
+    let mut reads_managed = false;
     loop {
         let request: Request = match ch.recv_json() {
             Ok(r) => r,
             Err(Error::Io(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(()),
             Err(e) => return Err(e),
         };
+        // The managed authority is evaluated for each authenticated request,
+        // before any legacy fallback or unbounded refused-body drain.
+        #[cfg(unix)]
+        if let Some(game) = save_game(&request) {
+            if let Some(scope) = host.managed_save(&peer, game) {
+                let received_body = matches!(&request, Request::FilePut { .. });
+                let mut started_file = false;
+                let reply = if !reads_managed || !host.offers(&peer).saves {
+                    Err(crate::error::protocol("managed save offer requires the current exact-save protocol and approval"))
+                } else {
+                    scope.and_then(|scope| match &request {
+                        Request::SaveSpec { .. } => scope.spec().map(|spec| Some(Response::SaveSpec { spec: Some(spec) })),
+                        Request::SaveManifest { .. } => scope.manifest().map(|files| Some(Response::Manifest { files })),
+                        Request::FileGet { name, .. } => {
+                            let (file,mut source)=scope.prepared_read(name)?;
+                            started_file = true;
+                            ch.send_json(&Response::File { file:file.clone() })?;
+                            send_reader(ch,&mut source,file.size)?;
+                            synced.entry(game.clone()).or_default().sent += 1;
+                            Ok(None)
+                        },
+                        Request::FilePut { file, .. } => scope.receive(ch,file).map(|()| {
+                            synced.entry(game.clone()).or_default().received += 1;
+                            Some(Response::Ok)
+                        }),
+                        Request::SaveApply { remove,archive,.. } => scope.apply(remove,*archive,&host.name()).map(|removed| {
+                            synced.entry(game.clone()).or_default().removed += removed;
+                            Some(Response::Ok)
+                        }),
+                        _ => Err(crate::error::protocol("request is not a managed save operation")),
+                    })
+                };
+                match reply {
+                    Ok(Some(response)) => ch.send_json(&response)?,
+                    Ok(None) => {},
+                    Err(e) => {
+                        // Once the file response started, any further JSON
+                        // would be interpreted as raw file bytes by the peer.
+                        if started_file { return Err(e); }
+                        ch.send_json(&Response::Error { message:e.to_string(), code:Some(NOT_OFFERED.into()) })?;
+                        // A rejected FilePut can have an unconsumed body;
+                        // close this session, not parse its bytes as a request.
+                        if received_body || matches!(&request, Request::FileGet { .. }) { return Ok(()); }
+                    }
+                }
+                continue;
+            }
+        }
         if let Some(refusal) = refusal(host, &peer, &request) {
             // A save file's contents follow its header whatever happens.
             if let Request::FilePut { file, .. } = &request {
@@ -242,6 +298,8 @@ fn session<S: Read + Write>(
             Request::Bye => return Ok(()),
             Request::Hello { disco, features: theirs, .. } => {
                 reads_links = theirs.iter().any(|f| f == crate::library::LINK_FEATURE);
+                #[cfg(unix)]
+                { reads_managed = theirs.iter().any(|f| f == "managed_exact_save_v1"); }
                 host.hello(&peer, disco.as_deref());
                 Ok(Response::Hello {
                     name: host.name(),
@@ -422,6 +480,16 @@ fn session<S: Read + Write>(
         };
         let reply = reply.unwrap_or_else(|e| Response::Error { message: e.to_string(), code: None });
         ch.send_json(&reply)?;
+    }
+}
+
+#[cfg(unix)]
+fn save_game(request: &Request) -> Option<&GameRef> {
+    match request {
+        Request::SaveSpec { game } | Request::SaveManifest { game } |
+        Request::FileGet { game,.. } | Request::FilePut { game,.. } |
+        Request::SaveApply { game,.. } => Some(game),
+        _=>None,
     }
 }
 
