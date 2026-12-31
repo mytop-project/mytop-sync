@@ -770,7 +770,22 @@ fn save_scan_and_remote_manifest_reject_aliased_directories() {
     fs::write(root.join("Game/Foo/a.sav"), b"a").unwrap();
     fs::write(root.join("Game/foo/b.sav"), b"b").unwrap();
     let spec = SaveSpec { patterns: vec!["<winAppData>/Game".into()] };
-    assert!(saves::collect_checked(&spec, &r).is_err());
+    // On a case-sensitive volume Foo and foo are distinct local directories
+    // and must be refused. On a case-insensitive volume (such as default
+    // APFS) both spellings name a single directory: verify that it is scanned
+    // once using its actual spelling, rather than expecting a nonexistent
+    // duplicate. A remote manifest can still contain aliases on either FS.
+    let aliases: Vec<_> = fs::read_dir(root.join("Game")).unwrap().map(|e| e.unwrap().file_name()).collect();
+    match aliases.as_slice() {
+        [_first, _second] => assert!(saves::collect_checked(&spec, &r).is_err()),
+        [one] => {
+            let name = one.to_str().unwrap();
+            assert_eq!(name.to_ascii_lowercase(), "foo");
+            let names: Vec<_> = saves::collect_checked(&spec, &r).unwrap().into_iter().map(|(name, _)| name).collect();
+            assert_eq!(names, [format!("<winAppData>/Game/{name}/a.sav"), format!("<winAppData>/Game/{name}/b.sav")]);
+        }
+        _ => panic!("fixture must create one case-folded directory or two distinct aliases"),
+    }
     let entry = |name: &str| FileEntry { name: name.into(), size: 1, mtime_ms: 0, sha256: "0".repeat(64) };
     assert!(savesync::checked_entries(&spec, &[entry("<winAppData>/Game/Foo/a.sav"), entry("<winAppData>/Game/foo/b.sav")]).is_err());
     fs::remove_dir_all(dir).unwrap();
