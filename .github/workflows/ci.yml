@@ -248,7 +248,7 @@ jobs:
   # 2026-12-11: "implement that library spec in EVERY library"). Rust listings must match the code; since the
   # last release AIDL only grows and other breaking changes need a breaking version.
   spec:
-    uses: mytop-project/droidtop-platforms/.github/workflows/library-spec.yml@c4b252eff7bd9610a5df0ba451086b8dae2cbf09
+    uses: mytop-project/oniidroid-platforms/.github/workflows/library-spec.yml@c4b252eff7bd9610a5df0ba451086b8dae2cbf09
     with:
       platforms-ref: c4b252eff7bd9610a5df0ba451086b8dae2cbf09
       rust: true
