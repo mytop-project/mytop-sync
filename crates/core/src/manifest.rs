@@ -99,7 +99,9 @@ pub fn checked(files: Vec<(String, PathBuf)>) -> crate::Result<Manifest> {
         let mtime_ms = time_ms(meta.modified()?);
         let sha256 = hash_reader(&mut file)?;
         let after = file.metadata()?;
-        if after.len() != meta.len() || after.modified()? != meta.modified()? { return Err(crate::error::protocol("save changed while it was being scanned; try again after closing the game")); }
+        if after.len() != meta.len() || after.modified()? != meta.modified()? {
+            return Err(crate::error::protocol("save changed while it was being scanned; try again after closing the game"));
+        }
         if out.insert(key(&name), FileEntry { name, size: meta.len(), mtime_ms, sha256 }).is_some() {
             return Err(crate::error::protocol("save manifest contains duplicate paths"));
         }

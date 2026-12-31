@@ -25,6 +25,8 @@ pub mod keys;
 pub mod library;
 pub mod locked;
 pub mod mailbox;
+#[cfg(unix)]
+pub mod managed_save;
 pub mod manifest;
 pub mod moved;
 pub mod pairing;
@@ -32,8 +34,6 @@ pub mod pairing_io;
 pub mod proto;
 pub mod rendezvous;
 pub mod saves;
-#[cfg(unix)]
-pub mod managed_save;
 pub mod savesync;
 pub mod server;
 pub mod share;

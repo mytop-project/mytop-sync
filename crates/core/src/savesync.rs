@@ -205,7 +205,9 @@ fn sync_inner<S: Read + Write>(ch: &mut Channel<S>, req: &SaveSyncRequest, expec
     };
     let Some(spec) = spec else { return Ok(Outcome::NoSpec) };
     if let Some((approved, _)) = expected {
-        if approved != &spec { return Err(protocol("the peer changed the approved save specification")); }
+        if approved != &spec {
+            return Err(protocol("the peer changed the approved save specification"));
+        }
         if approved.patterns.is_empty() || approved.patterns.iter().any(|n| saves::parse_name(n).is_none() || n.contains(['*', '?'])) {
             return Err(protocol("checked sync requires literal save file names"));
         }
@@ -217,12 +219,12 @@ fn sync_inner<S: Read + Write>(ch: &mut Channel<S>, req: &SaveSyncRequest, expec
     // Kept for a save set left in the share while the computer is away; a
     // failure to keep it only means that path waits for the next live sync.
     if expected.is_none() {
-    if let Ok(bytes) = serde_json::to_vec(&spec) {
-        if let Some(parent) = req.baseline_path.parent() {
-            let _ = fs::create_dir_all(parent);
+        if let Ok(bytes) = serde_json::to_vec(&spec) {
+            if let Some(parent) = req.baseline_path.parent() {
+                let _ = fs::create_dir_all(parent);
+            }
+            let _ = fs::write(spec_path(req.baseline_path), bytes);
         }
-        let _ = fs::write(spec_path(req.baseline_path), bytes);
-    }
     }
     let baseline = load_baseline(req.baseline_path);
     let listed = match expected {
@@ -234,10 +236,12 @@ fn sync_inner<S: Read + Write>(ch: &mut Channel<S>, req: &SaveSyncRequest, expec
                 let path = saves::local_path(name, req.roots).ok_or_else(|| protocol("unsafe approved save location"))?;
                 match saves::open_file(&path) {
                     Ok(file) => {
-                        if file.metadata()?.len() > max { return Err(protocol("approved save is too large")); }
+                        if file.metadata()?.len() > max {
+                            return Err(protocol("approved save is too large"));
+                        }
                         files.push((name.clone(), path));
                     }
-                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {},
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                     Err(e) => return Err(e.into()),
                 }
             }
@@ -255,7 +259,7 @@ fn sync_inner<S: Read + Write>(ch: &mut Channel<S>, req: &SaveSyncRequest, expec
                 }
             }
             checked_entries(&spec, &files)?
-        },
+        }
         other => return Err(protocol(format!("expected a manifest, got {other:?}"))),
     };
     let plan = match (decide(&here, &there, baseline.as_ref()), req.choice) {
@@ -362,7 +366,10 @@ fn pull<S: Read + Write>(
     base: &mut Manifest,
 ) -> Result<u64> {
     if keep {
-        let originals = here.values().map(|e| Ok((e.name.clone(), saves::local_path(&e.name, req.roots).ok_or_else(|| protocol("unsafe kept-copy source"))?))).collect::<Result<Vec<_>>>()?;
+        let originals = here
+            .values()
+            .map(|e| Ok((e.name.clone(), saves::local_path(&e.name, req.roots).ok_or_else(|| protocol("unsafe kept-copy source"))?)))
+            .collect::<Result<Vec<_>>>()?;
         keep_copy(originals.into_iter(), req.archive_dir, req.name)?;
     }
     let mut bytes = 0;
@@ -373,7 +380,11 @@ fn pull<S: Read + Write>(
             Response::Error { message, .. } => return Err(Error::Remote(message)),
             other => return Err(protocol(format!("expected a file, got {other:?}"))),
         };
-        if manifest::key(&file.name) != manifest::key(&entry.name) || !spec.matches(&file.name) || file.size != entry.size || file.sha256 != entry.sha256 {
+        if manifest::key(&file.name) != manifest::key(&entry.name)
+            || !spec.matches(&file.name)
+            || file.size != entry.size
+            || file.sha256 != entry.sha256
+        {
             return Err(protocol(format!("the computer sent {} for {}", file.name, entry.name)));
         }
         let target = saves::local_path(&file.name, req.roots).ok_or_else(|| protocol(format!("no place for {}", file.name)))?;
@@ -386,7 +397,9 @@ fn pull<S: Read + Write>(
             continue;
         }
         if let Some((token, _)) = saves::parse_name(name) {
-            if !req.roots.contains_key(token) { continue; }
+            if !req.roots.contains_key(token) {
+                continue;
+            }
             let path = saves::local_path(name, req.roots).ok_or_else(|| protocol("unsafe save deletion destination"))?;
             match saves::remove_file(&path) {
                 Ok(()) => {}
@@ -507,8 +520,11 @@ pub fn checked_entries(spec: &SaveSpec, files: &[FileEntry]) -> Result<Manifest>
     let mut folders = std::collections::BTreeMap::new();
     for file in files {
         let name = manifest::key(&file.name);
-        if !spec.matches(&file.name) || file.sha256.len() != 64 || !file.sha256.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) ||
-            out.insert(name, file.clone()).is_some() {
+        if !spec.matches(&file.name)
+            || file.sha256.len() != 64
+            || !file.sha256.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            || out.insert(name, file.clone()).is_some()
+        {
             return Err(protocol("save manifest contains an invalid or duplicate file"));
         }
         for (i, _) in file.name.match_indices('/') {
@@ -520,7 +536,9 @@ pub fn checked_entries(spec: &SaveSpec, files: &[FileEntry]) -> Result<Manifest>
     }
     for key in out.keys() {
         for (i, _) in key.match_indices('/') {
-            if out.contains_key(&key[..i]) { return Err(protocol("save manifest overlaps a file and folder")); }
+            if out.contains_key(&key[..i]) {
+                return Err(protocol("save manifest overlaps a file and folder"));
+            }
         }
     }
     Ok(out)
@@ -553,7 +571,9 @@ pub fn apply_received_files(spec: &SaveSpec, roots: &Roots, files: &[(FileEntry,
     let mut unique = std::collections::BTreeSet::new();
     for name in remove {
         let key = manifest::key(name);
-        if !spec.matches(name) || incoming.contains_key(&key) || !unique.insert(key) { return Err(protocol("invalid save deletion")); }
+        if !spec.matches(name) || incoming.contains_key(&key) || !unique.insert(key) {
+            return Err(protocol("invalid save deletion"));
+        }
         let (token, _) = saves::parse_name(name).ok_or_else(|| protocol("invalid save deletion"))?;
         saves::directory(roots.get(token).ok_or_else(|| protocol("save root is not configured"))?, false)?;
         let target = saves::local_path(name, roots).ok_or_else(|| protocol("unsafe save deletion destination"))?;
@@ -568,8 +588,8 @@ pub fn apply_received_files(spec: &SaveSpec, roots: &Roots, files: &[(FileEntry,
     }
     for path in deletions {
         match saves::remove_file(&path) {
-            Ok(()) => {},
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {},
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(e.into()),
         }
     }
@@ -624,7 +644,9 @@ pub fn keep_copy(files: impl Iterator<Item = (String, PathBuf)>, archive_dir: &P
 /// kept-copy directory. No ambient per-PID temporary path is involved.
 pub fn keep_received_copy(spec: &SaveSpec, files: &[(FileEntry, &[u8])], archive_dir: &Path, device: &str) -> Result<()> {
     checked_payload(spec, files)?;
-    if files.is_empty() { return Ok(()); }
+    if files.is_empty() {
+        return Ok(());
+    }
     let dest = prepare_copy_dir(archive_dir, device)?;
     for (entry, bytes) in files {
         let (token, parts) = saves::parse_name(&entry.name).ok_or_else(|| protocol("invalid archive save name"))?;
@@ -711,7 +733,9 @@ fn restore_copy_inner(copy: &Path, roots: &Roots, spec: Option<&SaveSpec>) -> Re
     let mut written = 0;
     for (name, from) in files {
         let Some((token, _)) = saves::parse_name(&name) else { continue };
-        if !roots.contains_key(token) { continue; }
+        if !roots.contains_key(token) {
+            continue;
+        }
         let to = saves::local_path(&name, roots).ok_or_else(|| protocol("unsafe restore destination"))?;
         saves::copy_file(&from, &to)?;
         written += 1;

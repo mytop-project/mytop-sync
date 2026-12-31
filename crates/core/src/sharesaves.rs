@@ -133,7 +133,10 @@ pub fn sync_with_share(share: &dyn Share, req: &ShareSaveRequest) -> Result<Outc
     let baseline = load_baseline(req.baseline_path);
     let here = manifest::checked(saves::collect_checked(req.spec, req.roots)?)?;
     let stored = read_set(share, req)?;
-    let there = match stored.as_ref() { Some(s) => crate::savesync::checked_entries(req.spec, &s.files.iter().map(|f| f.entry.clone()).collect::<Vec<_>>())?, None => Manifest::new() };
+    let there = match stored.as_ref() {
+        Some(s) => crate::savesync::checked_entries(req.spec, &s.files.iter().map(|f| f.entry.clone()).collect::<Vec<_>>())?,
+        None => Manifest::new(),
+    };
     let there_device = stored.as_ref().map(|s| s.device.clone()).unwrap_or_else(|| "the share".into());
     let plan = match (decide(&here, &there, baseline.as_ref()), req.choice) {
         // No set on the share is not "the share removed every file": this device's set goes there.
@@ -221,7 +224,10 @@ fn pull(
     keep: bool,
 ) -> Result<u64> {
     if keep {
-        let originals = here.values().map(|e| Ok((e.name.clone(), saves::local_path(&e.name, req.roots).ok_or_else(|| protocol("unsafe kept-copy source"))?))).collect::<Result<Vec<_>>>()?;
+        let originals = here
+            .values()
+            .map(|e| Ok((e.name.clone(), saves::local_path(&e.name, req.roots).ok_or_else(|| protocol("unsafe kept-copy source"))?)))
+            .collect::<Result<Vec<_>>>()?;
         keep_copy(originals.into_iter(), req.archive_dir, req.name)?;
     }
     let dir = game_dir(&req.game);
@@ -250,7 +256,9 @@ fn pull(
             continue;
         }
         if let Some((token, _)) = saves::parse_name(name) {
-            if !req.roots.contains_key(token) { continue; }
+            if !req.roots.contains_key(token) {
+                continue;
+            }
             let path = saves::local_path(name, req.roots).ok_or_else(|| protocol("unsafe save deletion destination"))?;
             if let Err(e) = saves::remove_file(&path) {
                 if e.kind() != std::io::ErrorKind::NotFound {

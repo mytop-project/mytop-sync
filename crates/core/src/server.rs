@@ -61,11 +61,15 @@ pub trait Host: Send + Sync {
     /// None means the existing legacy save flow; Some(Err) is a refusal
     /// and must never fall back to legacy path resolution.
     #[cfg(unix)]
-    fn managed_save(&self, _peer: &PeerId, _game: &GameRef) -> Option<Result<&crate::managed_save::ManagedSaveFile>> { None }
+    fn managed_save(&self, _peer: &PeerId, _game: &GameRef) -> Option<Result<&crate::managed_save::ManagedSaveFile>> {
+        None
+    }
 
     /// A ROM is not allowed to inherit an arbitrary folder template. The host
     /// must supply this explicit current local policy before console saves.
-    fn save_file_policy(&self, _game: &GameRef) -> Option<SaveFilePolicy> { None }
+    fn save_file_policy(&self, _game: &GameRef) -> Option<SaveFilePolicy> {
+        None
+    }
 
     /// [`game`]'s archive here: the copies kept per device, and older ones.
     fn archive_dir(&self, game: &GameRef) -> PathBuf;
@@ -235,18 +239,18 @@ fn session<S: Read + Write>(
                         Request::SaveSpec { .. } => scope.spec().map(|spec| Some(Response::SaveSpec { spec: Some(spec) })),
                         Request::SaveManifest { .. } => scope.manifest().map(|files| Some(Response::Manifest { files })),
                         Request::FileGet { name, .. } => {
-                            let (file,mut source)=scope.prepared_read(name)?;
+                            let (file, mut source) = scope.prepared_read(name)?;
                             started_file = true;
-                            ch.send_json(&Response::File { file:file.clone() })?;
-                            send_reader(ch,&mut source,file.size)?;
+                            ch.send_json(&Response::File { file: file.clone() })?;
+                            send_reader(ch, &mut source, file.size)?;
                             synced.entry(game.clone()).or_default().sent += 1;
                             Ok(None)
-                        },
-                        Request::FilePut { file, .. } => scope.receive(ch,file).map(|()| {
+                        }
+                        Request::FilePut { file, .. } => scope.receive(ch, file).map(|()| {
                             synced.entry(game.clone()).or_default().received += 1;
                             Some(Response::Ok)
                         }),
-                        Request::SaveApply { remove,archive,.. } => scope.apply(remove,*archive,&host.name()).map(|removed| {
+                        Request::SaveApply { remove, archive, .. } => scope.apply(remove, *archive, &host.name()).map(|removed| {
                             synced.entry(game.clone()).or_default().removed += removed;
                             Some(Response::Ok)
                         }),
@@ -255,15 +259,19 @@ fn session<S: Read + Write>(
                 };
                 match reply {
                     Ok(Some(response)) => ch.send_json(&response)?,
-                    Ok(None) => {},
+                    Ok(None) => {}
                     Err(e) => {
                         // Once the file response started, any further JSON
                         // would be interpreted as raw file bytes by the peer.
-                        if started_file { return Err(e); }
-                        ch.send_json(&Response::Error { message:e.to_string(), code:Some(NOT_OFFERED.into()) })?;
+                        if started_file {
+                            return Err(e);
+                        }
+                        ch.send_json(&Response::Error { message: e.to_string(), code: Some(NOT_OFFERED.into()) })?;
                         // A rejected FilePut can have an unconsumed body;
                         // close this session, not parse its bytes as a request.
-                        if received_body || matches!(&request, Request::FileGet { .. }) { return Ok(()); }
+                        if received_body || matches!(&request, Request::FileGet { .. }) {
+                            return Ok(());
+                        }
                     }
                 }
                 continue;
@@ -299,7 +307,9 @@ fn session<S: Read + Write>(
             Request::Hello { disco, features: theirs, .. } => {
                 reads_links = theirs.iter().any(|f| f == crate::library::LINK_FEATURE);
                 #[cfg(unix)]
-                { reads_managed = theirs.iter().any(|f| f == "managed_exact_save_v1"); }
+                {
+                    reads_managed = theirs.iter().any(|f| f == "managed_exact_save_v1");
+                }
                 host.hello(&peer, disco.as_deref());
                 Ok(Response::Hello {
                     name: host.name(),
@@ -319,38 +329,41 @@ fn session<S: Read + Write>(
             Request::LibraryPush { changes } => host.library_push(&peer, changes).map(|()| Response::Ok),
             Request::SaveSpec { game } => Ok(Response::SaveSpec { spec: spec_of(&game).map(|(s, _)| s) }),
             Request::SaveManifest { game } => match spec_of(&game) {
-                Some((spec, roots)) => saves::collect_checked(&spec, &roots).and_then(manifest::checked)
-                    .and_then(|m| {
-                        if m.values().any(|f| !permits(&game, &f.name, f.size)) {
-                            return Err(crate::error::protocol("save set exceeds its current approved file policy"));
-                        }
-                        Ok(Response::Manifest { files: m.into_values().collect() })
-                    }),
+                Some((spec, roots)) => saves::collect_checked(&spec, &roots).and_then(manifest::checked).and_then(|m| {
+                    if m.values().any(|f| !permits(&game, &f.name, f.size)) {
+                        return Err(crate::error::protocol("save set exceeds its current approved file policy"));
+                    }
+                    Ok(Response::Manifest { files: m.into_values().collect() })
+                }),
                 None => Ok(Response::Manifest { files: Vec::new() }),
             },
             Request::FileGet { game, name } => match spec_of(&game) {
-                Some((spec, roots)) if spec.matches(&name) && permits(&game, &name, 0) => match saves::local_path(&name, &roots).and_then(|p| saves::open_file(&p).ok()) {
-                    // The header states the digest, so the file is read
-                    // now; a change under it fails the handheld's check.
-                    Some(mut source) => match entry_from(&name, &mut source) {
-                        Ok(file) if permits(&game, &file.name, file.size) => {
-                            ch.send_json(&Response::File { file: file.clone() })?;
-                            send_reader(ch, &mut source, file.size)?;
-                            synced.entry(game).or_default().sent += 1;
-                            continue;
-                        }
-                        Ok(_) => Err(crate::error::protocol("save exceeds its current approved file policy")),
-                        Err(e) => Err(e),
-                    },
-                    None => Err(Error::Protocol(format!("{name} is not on this computer"))),
-                },
+                Some((spec, roots)) if spec.matches(&name) && permits(&game, &name, 0) => {
+                    match saves::local_path(&name, &roots).and_then(|p| saves::open_file(&p).ok()) {
+                        // The header states the digest, so the file is read
+                        // now; a change under it fails the handheld's check.
+                        Some(mut source) => match entry_from(&name, &mut source) {
+                            Ok(file) if permits(&game, &file.name, file.size) => {
+                                ch.send_json(&Response::File { file: file.clone() })?;
+                                send_reader(ch, &mut source, file.size)?;
+                                synced.entry(game).or_default().sent += 1;
+                                continue;
+                            }
+                            Ok(_) => Err(crate::error::protocol("save exceeds its current approved file policy")),
+                            Err(e) => Err(e),
+                        },
+                        None => Err(Error::Protocol(format!("{name} is not on this computer"))),
+                    }
+                }
                 _ => Err(Error::Protocol(format!("{name} is not one of this game's saves"))),
             },
             Request::FilePut { game, file } => {
                 // The contents follow the header whatever happens, so they
                 // are read in full before a refusal is sent.
                 let target = match spec_of(&game) {
-                    Some((spec, roots)) if spec.matches(&file.name) && permits(&game, &file.name, file.size) => saves::local_path(&file.name, &roots),
+                    Some((spec, roots)) if spec.matches(&file.name) && permits(&game, &file.name, file.size) => {
+                        saves::local_path(&file.name, &roots)
+                    }
                     _ => None,
                 };
                 match target {
@@ -368,10 +381,12 @@ fn session<S: Read + Write>(
                 }
             }
             Request::SaveApply { game, remove, archive } => match spec_of(&game) {
-                Some((spec, roots)) if remove.iter().all(|name| permits(&game, name, 0)) => apply(host, &game, &spec, &roots, &remove, archive).map(|removed| {
-                    synced.entry(game).or_default().removed += removed;
-                    Response::Ok
-                }),
+                Some((spec, roots)) if remove.iter().all(|name| permits(&game, name, 0)) => {
+                    apply(host, &game, &spec, &roots, &remove, archive).map(|removed| {
+                        synced.entry(game).or_default().removed += removed;
+                        Response::Ok
+                    })
+                }
                 _ => Err(Error::Protocol("this computer knows no authorized saves for that game".into())),
             },
             Request::GameFiles { game } => match host.game_source(&game) {
@@ -486,10 +501,12 @@ fn session<S: Read + Write>(
 #[cfg(unix)]
 fn save_game(request: &Request) -> Option<&GameRef> {
     match request {
-        Request::SaveSpec { game } | Request::SaveManifest { game } |
-        Request::FileGet { game,.. } | Request::FilePut { game,.. } |
-        Request::SaveApply { game,.. } => Some(game),
-        _=>None,
+        Request::SaveSpec { game }
+        | Request::SaveManifest { game }
+        | Request::FileGet { game, .. }
+        | Request::FilePut { game, .. }
+        | Request::SaveApply { game, .. } => Some(game),
+        _ => None,
     }
 }
 

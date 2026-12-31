@@ -48,7 +48,8 @@ impl Host for TestHost {
         }
     }
     fn save_file_policy(&self, game: &GameRef) -> Option<droidtop_agent_core::server::SaveFilePolicy> {
-        (game.key == "rom:gba/demo").then(|| droidtop_agent_core::server::SaveFilePolicy { name: "<winAppData>/Demo.srm".into(), max_bytes: 16 })
+        (game.key == "rom:gba/demo")
+            .then(|| droidtop_agent_core::server::SaveFilePolicy { name: "<winAppData>/Demo.srm".into(), max_bytes: 16 })
     }
     fn archive_dir(&self, _game: &GameRef) -> PathBuf {
         self.archive.clone()
@@ -462,10 +463,10 @@ fn a_link_reaches_only_a_device_that_reads_links() {
 #[cfg(unix)]
 #[test]
 fn peer_save_operations_refuse_links_and_leave_outside_files_untouched() {
-    use std::os::unix::fs::symlink;
-    use droidtop_agent_core::proto::{Request, Response};
     use droidtop_agent_core::manifest::FileEntry;
+    use droidtop_agent_core::proto::{Request, Response};
     use sha2::{Digest, Sha256};
+    use std::os::unix::fs::symlink;
     let dir = temp("save-links");
     let r = roots(&dir);
     let game_dir = r["<winAppData>"].join("Game");
@@ -477,8 +478,12 @@ fn peer_save_operations_refuse_links_and_leave_outside_files_untouched() {
     symlink(outside.join("sentinel.sav"), game_dir.join("direct.sav")).unwrap();
     symlink(outside.join("sentinel.sav"), game_dir.join(".normal.sav.dtpart")).unwrap();
     let host = Box::leak(Box::new(TestHost {
-        roots: r.clone(), archive: dir.join("archive"), library: Mutex::new(Library::default()),
-        records: Mutex::new(Records::new()), app_running: false, synced: Mutex::new(Vec::new()),
+        roots: r.clone(),
+        archive: dir.join("archive"),
+        library: Mutex::new(Library::default()),
+        records: Mutex::new(Records::new()),
+        app_running: false,
+        synced: Mutex::new(Vec::new()),
         adapters: dir.join("adapters"),
     }));
     let game = GameRef { key: "steam:1".into(), title: "Game".into() };
@@ -487,15 +492,25 @@ fn peer_save_operations_refuse_links_and_leave_outside_files_untouched() {
             ch.send_json(&Request::FileGet { game: game.clone(), name: name.into() }).unwrap();
             assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Error { .. }));
         }
-        for name in ["<winAppData>/Game/escaped/sentinel.sav", "<winAppData>/Game/direct.sav", "<winAppData>/Game/normal.sav", "<winAppData>/Other/out.sav"] {
+        for name in [
+            "<winAppData>/Game/escaped/sentinel.sav",
+            "<winAppData>/Game/direct.sav",
+            "<winAppData>/Game/normal.sav",
+            "<winAppData>/Other/out.sav",
+        ] {
             let bytes = b"overwrite";
-            let file = FileEntry { name: name.into(), size: bytes.len() as u64, mtime_ms: 1000,
-                sha256: format!("{:x}", Sha256::digest(bytes)) };
+            let file =
+                FileEntry { name: name.into(), size: bytes.len() as u64, mtime_ms: 1000, sha256: format!("{:x}", Sha256::digest(bytes)) };
             ch.send_json(&Request::FilePut { game: game.clone(), file }).unwrap();
             ch.send(bytes).unwrap();
             assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Error { .. }), "{name}");
         }
-        ch.send_json(&Request::SaveApply { game: game.clone(), archive: false, remove: vec!["<winAppData>/Game/escaped/sentinel.sav".into(), "<winAppData>/Game/direct.sav".into()] }).unwrap();
+        ch.send_json(&Request::SaveApply {
+            game: game.clone(),
+            archive: false,
+            remove: vec!["<winAppData>/Game/escaped/sentinel.sav".into(), "<winAppData>/Game/direct.sav".into()],
+        })
+        .unwrap();
         let _: Response = ch.recv_json().unwrap();
         ch.send_json(&Request::SaveManifest { game: game.clone() }).unwrap();
         assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Error { .. }));
@@ -522,13 +537,25 @@ fn checked_save_spec_refuses_changed_peer_offer_before_local_state() {
     let pc = roots(&dir.join("pc"));
     let hh = roots(&dir.join("hh"));
     let host = Box::leak(Box::new(TestHost {
-        roots: pc, archive: dir.join("archive"), library: Mutex::new(Library::default()),
-        records: Mutex::new(Records::new()), app_running: false, synced: Mutex::new(Vec::new()), adapters: dir.join("adapters"),
+        roots: pc,
+        archive: dir.join("archive"),
+        library: Mutex::new(Library::default()),
+        records: Mutex::new(Records::new()),
+        app_running: false,
+        synced: Mutex::new(Vec::new()),
+        adapters: dir.join("adapters"),
     }));
     let baseline = dir.join("baseline");
     session(host, |ch| {
-        let req = SaveSyncRequest { game: GameRef { key: "steam:1".into(), title: "Game".into() },
-            roots: &hh, baseline_path: &baseline, archive_dir: &dir.join("archive"), name: "Handheld", computer: "PC", choice: None };
+        let req = SaveSyncRequest {
+            game: GameRef { key: "steam:1".into(), title: "Game".into() },
+            roots: &hh,
+            baseline_path: &baseline,
+            archive_dir: &dir.join("archive"),
+            name: "Handheld",
+            computer: "PC",
+            choice: None,
+        };
         assert!(savesync::sync_expected(ch, &req, &SaveSpec { patterns: vec!["<winAppData>/Only.sav".into()] }).is_err());
     });
     assert!(!baseline.exists());
@@ -544,15 +571,29 @@ fn exact_console_save_never_accepts_descendants_or_oversized_files() {
     let source = pc["<winAppData>"].join("Demo.srm");
     let dest = hh["<winAppData>"].join("Demo.srm");
     let host = Box::leak(Box::new(TestHost {
-        roots: pc, archive: dir.join("archive"), library: Mutex::new(Library::default()),
-        records: Mutex::new(Records::new()), app_running: false, synced: Mutex::new(Vec::new()), adapters: dir.join("adapters"),
+        roots: pc,
+        archive: dir.join("archive"),
+        library: Mutex::new(Library::default()),
+        records: Mutex::new(Records::new()),
+        app_running: false,
+        synced: Mutex::new(Vec::new()),
+        adapters: dir.join("adapters"),
     }));
     let baseline = dir.join("baseline.json");
-    let run = || session(host, |ch| {
-        let req = SaveSyncRequest { game: GameRef { key: "rom:gba/demo".into(), title: "Demo".into() },
-            roots: &hh, baseline_path: &baseline, archive_dir: &dir.join("archive"), name: "Handheld", computer: "PC", choice: None };
-        savesync::sync_expected_file(ch, &req, "<winAppData>/Demo.srm", 16)
-    });
+    let run = || {
+        session(host, |ch| {
+            let req = SaveSyncRequest {
+                game: GameRef { key: "rom:gba/demo".into(), title: "Demo".into() },
+                roots: &hh,
+                baseline_path: &baseline,
+                archive_dir: &dir.join("archive"),
+                name: "Handheld",
+                computer: "PC",
+                choice: None,
+            };
+            savesync::sync_expected_file(ch, &req, "<winAppData>/Demo.srm", 16)
+        })
+    };
     fs::create_dir(&source).unwrap();
     fs::write(source.join("private"), b"not a save").unwrap();
     assert!(run().is_err());
@@ -570,8 +611,8 @@ fn exact_console_save_never_accepts_descendants_or_oversized_files() {
 #[cfg(unix)]
 #[test]
 fn configured_root_replaced_by_link_is_not_followed() {
-    use std::os::unix::fs::symlink;
     use droidtop_agent_core::saves;
+    use std::os::unix::fs::symlink;
     let dir = temp("root-link");
     let root = dir.join("root");
     let outside = dir.join("outside");
@@ -620,8 +661,13 @@ fn a_failed_scan_does_not_look_like_a_save_deletion() {
     fs::create_dir_all(&p).unwrap();
     fs::write(p.join("saved"), b"original").unwrap();
     let host = Box::leak(Box::new(TestHost {
-        roots: pc_roots, archive: dir.join("archive"), library: Mutex::new(Library::default()),
-        records: Mutex::new(Records::new()), app_running: false, synced: Mutex::new(Vec::new()), adapters: dir.join("adapters"),
+        roots: pc_roots,
+        archive: dir.join("archive"),
+        library: Mutex::new(Library::default()),
+        records: Mutex::new(Records::new()),
+        app_running: false,
+        synced: Mutex::new(Vec::new()),
+        adapters: dir.join("adapters"),
     }));
     let state = dir.join("state");
     fs::create_dir_all(&state).unwrap();
@@ -632,8 +678,15 @@ fn a_failed_scan_does_not_look_like_a_save_deletion() {
     fs::write(&external, b"outside").unwrap();
     symlink(&external, h.join("saved")).unwrap();
     session(host, |ch| {
-        let req = SaveSyncRequest { game: GameRef { key: "steam:1".into(), title: "Game".into() },
-            roots: &hh_roots, baseline_path: &state.join("baseline.json"), archive_dir: &state.join("archive"), name: "HH", computer: "PC", choice: None };
+        let req = SaveSyncRequest {
+            game: GameRef { key: "steam:1".into(), title: "Game".into() },
+            roots: &hh_roots,
+            baseline_path: &state.join("baseline.json"),
+            archive_dir: &state.join("archive"),
+            name: "HH",
+            computer: "PC",
+            choice: None,
+        };
         assert!(savesync::sync(ch, &req).is_err());
     });
     assert_eq!(fs::read(p.join("saved")).unwrap(), b"original");
@@ -644,9 +697,9 @@ fn a_failed_scan_does_not_look_like_a_save_deletion() {
 #[cfg(unix)]
 #[test]
 fn mailbox_set_preflights_paths_and_keeps_conflicts_without_temp_links() {
-    use std::os::unix::fs::symlink;
     use droidtop_agent_core::manifest::FileEntry;
     use sha2::{Digest, Sha256};
+    use std::os::unix::fs::symlink;
     let dir = temp("mailbox-checked");
     let r = roots(&dir);
     let root = &r["<winAppData>"];
@@ -657,8 +710,12 @@ fn mailbox_set_preflights_paths_and_keeps_conflicts_without_temp_links() {
     symlink(&external, root.join("Game/linked.sav")).unwrap();
     let spec = SaveSpec { patterns: vec!["<winAppData>/Game".into()] };
     let bytes = b"set";
-    let entry = |name: &str| FileEntry { name: name.into(), size: bytes.len() as u64, mtime_ms: 3000,
-        sha256: format!("{:x}", Sha256::digest(bytes)) };
+    let entry = |name: &str| FileEntry {
+        name: name.into(),
+        size: bytes.len() as u64,
+        mtime_ms: 3000,
+        sha256: format!("{:x}", Sha256::digest(bytes)),
+    };
     let files = vec![(entry("<winAppData>/Game/new.sav"), bytes.as_slice()), (entry("<winAppData>/Game/linked.sav"), bytes.as_slice())];
     assert!(savesync::apply_received_files(&spec, &r, &files, &["<winAppData>/Game/old.sav".into()]).is_err());
     assert!(!root.join("Game/new.sav").exists());
@@ -680,7 +737,7 @@ fn mailbox_set_preflights_paths_and_keeps_conflicts_without_temp_links() {
 #[cfg(unix)]
 #[test]
 fn save_scan_and_remote_manifest_reject_aliased_directories() {
-    use droidtop_agent_core::{saves, manifest::FileEntry};
+    use droidtop_agent_core::{manifest::FileEntry, saves};
     let dir = temp("case-alias");
     let r = roots(&dir);
     let root = &r["<winAppData>"];
@@ -697,28 +754,42 @@ fn save_scan_and_remote_manifest_reject_aliased_directories() {
 
 #[test]
 fn console_host_itself_refuses_descendants_and_over_limit_raw_writes() {
-    use droidtop_agent_core::proto::{Request, Response};
     use droidtop_agent_core::manifest::FileEntry;
+    use droidtop_agent_core::proto::{Request, Response};
     use sha2::{Digest, Sha256};
     let dir = temp("console-policy");
     let r = roots(&dir);
     let root = r["<winAppData>"].clone();
     let host = Box::leak(Box::new(TestHost {
-        roots: r, archive: dir.join("archive"), library: Mutex::new(Library::default()),
-        records: Mutex::new(Records::new()), app_running: false, synced: Mutex::new(Vec::new()), adapters: dir.join("adapters"),
+        roots: r,
+        archive: dir.join("archive"),
+        library: Mutex::new(Library::default()),
+        records: Mutex::new(Records::new()),
+        app_running: false,
+        synced: Mutex::new(Vec::new()),
+        adapters: dir.join("adapters"),
     }));
     let game = GameRef { key: "rom:gba/demo".into(), title: "Demo".into() };
     session(host, |ch| {
         for (name, bytes) in [("<winAppData>/Demo.srm/private", vec![1]), ("<winAppData>/Demo.srm", vec![2; 17])] {
-            let file = FileEntry { name: name.into(), size: bytes.len() as u64, mtime_ms: 0, sha256: format!("{:x}", Sha256::digest(&bytes)) };
+            let file =
+                FileEntry { name: name.into(), size: bytes.len() as u64, mtime_ms: 0, sha256: format!("{:x}", Sha256::digest(&bytes)) };
             ch.send_json(&Request::FilePut { game: game.clone(), file }).unwrap();
             ch.send(&bytes).unwrap();
             assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Error { .. }));
         }
         assert!(!root.join("Demo.srm").exists());
         let bytes = b"valid";
-        ch.send_json(&Request::FilePut { game: game.clone(), file: FileEntry { name: "<winAppData>/Demo.srm".into(), size: bytes.len() as u64,
-            mtime_ms: 1000, sha256: format!("{:x}", Sha256::digest(bytes)) } }).unwrap();
+        ch.send_json(&Request::FilePut {
+            game: game.clone(),
+            file: FileEntry {
+                name: "<winAppData>/Demo.srm".into(),
+                size: bytes.len() as u64,
+                mtime_ms: 1000,
+                sha256: format!("{:x}", Sha256::digest(bytes)),
+            },
+        })
+        .unwrap();
         ch.send(bytes).unwrap();
         assert!(matches!(ch.recv_json::<Response>().unwrap(), Response::Ok));
     });

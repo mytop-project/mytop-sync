@@ -136,16 +136,8 @@ jobs:
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          ref=main
-          # A change that droidtop-agent must follow is one change in two repositories: a ci/ branch of the same name there
-          # is built with this one. While droidtop-agent's half of such a change has not landed,
-          # .github/users-build-ref names its branch, so main and the release build against it.
-          named="$(cat lib/.github/users-build-ref 2>/dev/null | tr -d '[:space:]' || true)"
-          if [[ "$BRANCH" == ci/* ]] && git ls-remote --exit-code --heads https://github.com/mytop-project/droidtop-agent "refs/heads/$BRANCH" >/dev/null; then
-            ref="$BRANCH"
-          elif [[ "$named" == ci/* ]] && git ls-remote --exit-code --heads https://github.com/mytop-project/droidtop-agent "refs/heads/$named" >/dev/null; then
-            ref="$named"
-          fi
+          # Qualify the current consumer on its canonical working branch.
+          ref=develop
           echo "droidtop-agent: $ref"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -179,17 +171,8 @@ jobs:
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          # droidtop has no main: with no paired branch, its default branch (stable) is built, which an empty ref checks out.
-          ref=""
-          # A change that droidtop must follow is one change in two repositories: a ci/ branch of the same name there
-          # is built with this one, or the branch .github/users-build-ref names while the users' half has not landed
-          # (the same branch name in droidtop-agent and droidtop: mytop-project/tracker#798's ci/link-change).
-          named="$(cat lib/.github/users-build-ref 2>/dev/null | tr -d '[:space:]' || true)"
-          if [[ "$BRANCH" == ci/* ]] && git ls-remote --exit-code --heads https://github.com/mytop-project/oniidroid "refs/heads/$BRANCH" >/dev/null; then
-            ref="$BRANCH"
-          elif [[ "$named" == ci/* ]] && git ls-remote --exit-code --heads https://github.com/mytop-project/droidtop "refs/heads/$named" >/dev/null; then
-            ref="$named"
-          fi
+          # Qualify the current consumer on its canonical working branch.
+          ref=develop
           echo "droidtop: $ref"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -199,10 +182,8 @@ jobs:
           path: droidtop
           sparse-checkout: native
           persist-credentials: false
-      # When the pairing named a ci/ branch, droidtop-agent's half of the change is built in too (its service runs
-      # native/'s mesh test).
-      - name: droidtop-agent's half, if the pairing names one
-        if: startsWith(steps.pair.outputs.ref, 'ci/')
+      # Test the current Agent source together with the current OniiDroid source.
+      - name: Check out the matching Agent mainline
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: mytop-project/droidtop-agent
@@ -217,12 +198,12 @@ jobs:
           workspaces: droidtop/native
       - name: Test droidtop's native library against this commit
         env:
-          AGENT_DIR: ${{ startsWith(steps.pair.outputs.ref, 'ci/') && 'agent' || '' }}
+          AGENT_DIR: agent
         run: lib/scripts/with-this-library.sh droidtop/native test --locked
       - name: Build it for arm64-v8a and x86_64
         shell: bash
         env:
-          AGENT_DIR: ${{ startsWith(steps.pair.outputs.ref, 'ci/') && 'agent' || '' }}
+          AGENT_DIR: agent
         run: |
           set -eu
           ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
@@ -262,7 +243,8 @@ jobs:
       - run: python3 tools/test_release_channel.py
 
   release:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/stable' || github.ref == 'refs/heads/testing' || github.ref == 'refs/heads/unstable')
+    # Publication is owned by GitHub; mirrored Forgejo channel refs must not publish a second release.
+    if: github.server_url == 'https://github.com' && github.event_name == 'push' && (github.ref == 'refs/heads/stable' || github.ref == 'refs/heads/testing' || github.ref == 'refs/heads/unstable')
     needs: [test, droidtop-agent, semver, droidtop, spec, release-policy]
     runs-on: ubuntu-24.04
     permissions:

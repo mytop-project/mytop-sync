@@ -4,15 +4,18 @@
 //! of the game ([`Roots`]); files travel under canonical names, the token and
 //! the path below it with forward slashes, compared without case.
 
-use std::collections::BTreeMap;
-use std::fs::File;
-#[cfg(test)]
-use std::fs;
-use std::io::{self, Read, Write};
-use cap_std::{ambient_authority, fs::{Dir, OpenOptions}};
-use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
 #[cfg(unix)]
 use cap_fs_ext::OpenOptionsSyncExt;
+use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
+use cap_std::{
+    ambient_authority,
+    fs::{Dir, OpenOptions},
+};
+use std::collections::BTreeMap;
+#[cfg(test)]
+use std::fs;
+use std::fs::File;
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -177,25 +180,41 @@ pub fn collect_checked(spec: &SaveSpec, roots: &Roots) -> crate::Result<Vec<(Str
 }
 
 fn checked_walk(
-    dir: &Dir, path: &Path, pattern: &[String], prefix: &str, depth: usize,
+    dir: &Dir,
+    path: &Path,
+    pattern: &[String],
+    prefix: &str,
+    depth: usize,
     found: &mut BTreeMap<String, (String, PathBuf)>,
 ) -> crate::Result<()> {
     use crate::error::protocol;
-    if depth > MAX_DEPTH { return Err(protocol("save scan exceeded its depth limit")); }
+    if depth > MAX_DEPTH {
+        return Err(protocol("save scan exceeded its depth limit"));
+    }
     let first = pattern.first().map(String::as_str);
-    if first == Some("**") { checked_walk(dir, path, &pattern[1..], prefix, depth, found)?; }
+    if first == Some("**") {
+        checked_walk(dir, path, &pattern[1..], prefix, depth, found)?;
+    }
     let mut names = std::collections::BTreeSet::new();
     for entry in dir.entries()? {
         let entry = entry?;
         let name = entry.file_name().into_string().map_err(|_| protocol("save directory contains a non-UTF-8 name"))?;
         // Staging files are never part of a save set.
-        if name.to_lowercase().ends_with(PART_SUFFIX) { continue; }
+        if name.to_lowercase().ends_with(PART_SUFFIX) {
+            continue;
+        }
         let kind = entry.file_type()?;
         let recursive = first == Some("**");
         let matched = first.is_none() || recursive || first.is_some_and(|p| glob(p, &name));
-        if !matched { continue; }
-        if !names.insert(name.to_lowercase()) { return Err(protocol("save scan found ambiguous case aliases")); }
-        if !safe_component(&name) { return Err(protocol("save scan found an invalid path component")); }
+        if !matched {
+            continue;
+        }
+        if !names.insert(name.to_lowercase()) {
+            return Err(protocol("save scan found ambiguous case aliases"));
+        }
+        if !safe_component(&name) {
+            return Err(protocol("save scan found an invalid path component"));
+        }
         let child = format!("{prefix}/{name}");
         let local = path.join(&name);
         if kind.is_dir() {
@@ -205,7 +224,9 @@ fn checked_walk(
             if !recursive && (first.is_none() || pattern.len() == 1) {
                 let key = child.to_lowercase();
                 if let Some((old, old_path)) = found.get(&key) {
-                    if old != &child || old_path != &local { return Err(protocol("save scan found ambiguous case aliases")); }
+                    if old != &child || old_path != &local {
+                        return Err(protocol("save scan found ambiguous case aliases"));
+                    }
                 } else {
                     found.insert(key, (child, local));
                 }
@@ -303,11 +324,16 @@ pub fn local_path(name: &str, roots: &Roots) -> Option<PathBuf> {
             }
             Err(_) => return None,
         };
-        let mut hits = handle.entries().ok()?.filter_map(Result::ok).filter(|e| e.file_name().to_string_lossy().to_lowercase() == part.to_lowercase());
+        let mut hits =
+            handle.entries().ok()?.filter_map(Result::ok).filter(|e| e.file_name().to_string_lossy().to_lowercase() == part.to_lowercase());
         if let Some(hit) = hits.next() {
-            if hits.next().is_some() { return None; }
+            if hits.next().is_some() {
+                return None;
+            }
             let kind = hit.file_type().ok()?;
-            if if i + 1 == parts.len() { !kind.is_file() } else { !kind.is_dir() } { return None; }
+            if if i + 1 == parts.len() { !kind.is_file() } else { !kind.is_dir() } {
+                return None;
+            }
             path.push(hit.file_name());
         } else {
             path.push(part);
@@ -332,12 +358,12 @@ pub(crate) fn directory(path: &Path, create: bool) -> io::Result<Dir> {
         Ok(child) => Ok(child),
         Err(e) if create && e.kind() == io::ErrorKind::NotFound => {
             match dir.create_dir(name) {
-                Ok(()) => {},
-                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {},
+                Ok(()) => {}
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
                 Err(e) => return Err(e),
             }
             dir.open_dir_nofollow(name)
-        },
+        }
         Err(e) => Err(e),
     }
 }
@@ -396,13 +422,18 @@ pub(crate) fn write_file<E: From<io::Error>>(path: &Path, write: impl FnOnce(&mu
         dir.rename(&partial, &dir, name)?;
         Ok(())
     });
-    if outcome.is_err() { let _ = dir.remove_file(&partial); }
+    if outcome.is_err() {
+        let _ = dir.remove_file(&partial);
+    }
     outcome
 }
 
 pub(crate) fn copy_file(src: &Path, dest: &Path) -> io::Result<()> {
     let mut input = open_file(src)?;
-    write_file(dest, |out| { io::copy(&mut input, out)?; Ok(()) })
+    write_file(dest, |out| {
+        io::copy(&mut input, out)?;
+        Ok(())
+    })
 }
 
 pub(crate) fn remove_file(path: &Path) -> io::Result<()> {
