@@ -283,7 +283,7 @@ mod tests {
 
     impl Device {
         fn new(tag: &str, name: &'static str) -> Device {
-            let root = std::env::temp_dir().join(format!("dta-sharesaves-{tag}-{}", std::process::id()));
+            let root = crate::fixture_temp_parent().join(format!("dta-sharesaves-{tag}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&root);
             fs::create_dir_all(root.join("saves")).unwrap();
             let mut ring = Keyring::new();
@@ -321,7 +321,7 @@ mod tests {
     }
 
     fn share(tag: &str) -> Folder {
-        let root = std::env::temp_dir().join(format!("dta-sharesaves-share-{tag}-{}", std::process::id()));
+        let root = crate::fixture_temp_parent().join(format!("dta-sharesaves-share-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         Folder::new(root)
     }

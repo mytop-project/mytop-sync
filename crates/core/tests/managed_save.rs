@@ -27,7 +27,13 @@ struct Fixture {
 impl Fixture {
     fn new(existing: bool) -> Self {
         static N: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!("managed-save-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+        // The OS's temporary parent may itself have a symlink (macOS /var).
+        // Keep the approved root canonical without following links inside it.
+        let dir = std::env::temp_dir().canonicalize().unwrap().join(format!(
+            "managed-save-{}-{}",
+            std::process::id(),
+            N.fetch_add(1, Ordering::Relaxed)
+        ));
         fs::create_dir(&dir).unwrap();
         let root = dir.join("root");
         let archive = dir.join("archive");

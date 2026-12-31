@@ -100,7 +100,11 @@ impl Host for TestHost {
 }
 
 fn temp(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("dta-e2e-{}-{name}", std::process::id()));
+    // Resolve the trusted OS temp parent before building fixture paths. Tests
+    // below still exercise rejection of links placed in configured roots.
+    let parent = std::env::temp_dir();
+    let parent = if cfg!(unix) { parent.canonicalize().unwrap() } else { parent };
+    let dir = parent.join(format!("dta-e2e-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
@@ -628,6 +632,26 @@ fn configured_root_replaced_by_link_is_not_followed() {
     r.insert("<base>".into(), outside);
     assert_eq!(saves::collect(&spec, &r).len(), 1);
     assert!(saves::local_path("<base>/private.sav", &r).is_some());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn configured_root_under_symlinked_parent_is_not_followed() {
+    use droidtop_agent_core::saves;
+    use std::os::unix::fs::symlink;
+    let dir = temp("ancestor-link");
+    let real = dir.join("real");
+    let alias = dir.join("alias");
+    fs::create_dir_all(real.join("root")).unwrap();
+    fs::write(real.join("root/slot.sav"), b"private").unwrap();
+    symlink(&real, &alias).unwrap();
+    let spec = SaveSpec { patterns: vec!["<base>/slot.sav".into()] };
+    let mut r = Roots::from([("<base>".to_string(), alias.join("root"))]);
+    assert!(saves::collect_checked(&spec, &r).is_err());
+    assert!(saves::local_path("<base>/slot.sav", &r).is_none());
+    r.insert("<base>".into(), real.join("root"));
+    assert_eq!(saves::collect_checked(&spec, &r).unwrap().len(), 1);
     fs::remove_dir_all(dir).unwrap();
 }
 

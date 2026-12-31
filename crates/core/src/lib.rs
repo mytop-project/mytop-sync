@@ -71,3 +71,16 @@ pub const FEATURES: &[&str] = &[
     #[cfg(unix)]
     "managed_exact_save_v1",
 ];
+
+// Test fixtures must supply the same canonical roots a real managed-save
+// admission supplies. macOS temp_dir can contain a system symlink (/var).
+// Resolve only that trusted existing parent, never an admitted fixture root.
+#[cfg(test)]
+fn fixture_temp_parent() -> std::path::PathBuf {
+    let parent = std::env::temp_dir();
+    if cfg!(unix) {
+        parent.canonicalize().unwrap()
+    } else {
+        parent
+    }
+}

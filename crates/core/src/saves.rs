@@ -475,7 +475,7 @@ mod tests {
 
     #[test]
     fn collect_finds_the_files_and_local_path_finds_them_again() {
-        let dir = std::env::temp_dir().join(format!("dta-saves-{}", std::process::id()));
+        let dir = crate::fixture_temp_parent().join(format!("dta-saves-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(dir.join("Roaming/Game/slots")).unwrap();
         fs::write(dir.join("Roaming/Game/slots/a.sav"), b"a").unwrap();

@@ -120,7 +120,7 @@ mod tests {
 
     #[test]
     fn digests_are_reused_only_when_size_and_time_match() {
-        let dir = std::env::temp_dir().join(format!("dta-manifest-{}", std::process::id()));
+        let dir = crate::fixture_temp_parent().join(format!("dta-manifest-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("a.sav");
         std::fs::write(&path, b"one").unwrap();

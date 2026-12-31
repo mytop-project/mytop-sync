@@ -840,7 +840,7 @@ mod tests {
 
     #[test]
     fn each_device_keeps_its_newest_copy_and_a_short_archive() {
-        let dir = std::env::temp_dir().join(format!("dta-keep-{}", std::process::id()));
+        let dir = crate::fixture_temp_parent().join(format!("dta-keep-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let src = dir.join("src.sav");
         let archive = dir.join("archive");
