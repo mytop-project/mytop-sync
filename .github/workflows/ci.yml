@@ -2,7 +2,7 @@ name: CI
 
 # mytop-sync's own checks, then every program that uses it, built and tested against this commit
 # (mytop-project/tracker#867 D2: "each repo's CI builds and tests every app that uses it"). Work lands
-# on main from ci/* branches once this is green.
+# on develop after qualification; release channels use their own branches.
 #
 # Programs that use mytop-sync:
 # - droidtop-agent: its workspace, built and tested on Linux.
@@ -11,7 +11,7 @@ name: CI
 # Pythia joins when its native module moves onto the libraries (#867 step 1).
 on:
   push:
-    branches: [main, "ci/**"]
+    branches: [develop, unstable, testing, stable]
   pull_request:
   workflow_dispatch:
 
@@ -111,7 +111,7 @@ jobs:
       - name: No breaking change without a version that says so
         run: |
           set -eu
-          last="$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null || true)"
+          last="$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-testing*' --exclude '*-unstable*' HEAD 2>/dev/null || true)"
           if [ -z "$last" ]; then echo "nothing released yet; nothing to compare"; exit 0; fi
           echo "comparing with $last"
           # A crate the last release did not have yet has nothing to be compatible with: it is left out until released.
@@ -253,9 +253,17 @@ jobs:
       platforms-ref: c4b252eff7bd9610a5df0ba451086b8dae2cbf09
       rust: true
 
+  release-policy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/test_release_channel.py
+
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, droidtop-agent, semver, droidtop, spec]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/stable' || github.ref == 'refs/heads/testing' || github.ref == 'refs/heads/unstable')
+    needs: [test, droidtop-agent, semver, droidtop, spec, release-policy]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -271,10 +279,4 @@ jobs:
           set -eu
           version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
           [ -n "$version" ] || { echo "no version in Cargo.toml" >&2; exit 1; }
-          tag="v$version"
-          if gh api "repos/$REPO/git/ref/tags/$tag" >/dev/null 2>&1; then
-            echo "$tag is already released"
-          else
-            gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
-            echo "released $tag at $GITHUB_SHA"
-          fi
+          python3 tools/release_channel.py "$version"
