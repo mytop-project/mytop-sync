@@ -522,6 +522,20 @@ pub const droidtop_agent_core::frame::MAX_PLAIN_FRAME: usize
 pub fn droidtop_agent_core::frame::read_frame(&mut impl alloc::io::read::Read, usize) -> core::io::error::Result<alloc::vec::Vec<u8>>
 pub fn droidtop_agent_core::frame::write_frame(&mut impl core::io::write::Write, &[u8]) -> core::io::error::Result<()>
 pub mod droidtop_agent_core::gamecopy
+pub enum droidtop_agent_core::gamecopy::GameSource
+pub droidtop_agent_core::gamecopy::GameSource::Folder
+pub droidtop_agent_core::gamecopy::GameSource::Folder::path: std::path::PathBuf
+pub droidtop_agent_core::gamecopy::GameSource::Folder::version: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::gamecopy::GameSource::SingleFile
+pub droidtop_agent_core::gamecopy::GameSource::SingleFile::path: std::path::PathBuf
+pub droidtop_agent_core::gamecopy::GameSource::SingleFile::version: core::option::Option<alloc::string::String>
+impl droidtop_agent_core::gamecopy::GameSource
+pub fn droidtop_agent_core::gamecopy::GameSource::describe(&self, &droidtop_agent_core::proto::GameRef) -> droidtop_agent_core::error::Result<droidtop_agent_core::gamecopy::GameFolder>
+pub fn droidtop_agent_core::gamecopy::GameSource::send<S: alloc::io::read::Read + core::io::write::Write>(&self, &mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::proto::GameRef, &str, u64) -> droidtop_agent_core::error::Result<()>
+impl core::clone::Clone for droidtop_agent_core::gamecopy::GameSource
+pub fn droidtop_agent_core::gamecopy::GameSource::clone(&self) -> Self
+impl core::fmt::Debug for droidtop_agent_core::gamecopy::GameSource
+pub fn droidtop_agent_core::gamecopy::GameSource::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct droidtop_agent_core::gamecopy::Copied
 pub droidtop_agent_core::gamecopy::Copied::bytes: u64
 pub droidtop_agent_core::gamecopy::Copied::files: usize
@@ -587,7 +601,10 @@ impl<F: core::ops::function::FnMut(u64, u64)> droidtop_agent_core::gamecopy::Pro
 pub fn F::progress(&mut self, u64, u64)
 pub fn droidtop_agent_core::gamecopy::describe(&std::path::Path, core::option::Option<alloc::string::String>) -> droidtop_agent_core::error::Result<droidtop_agent_core::gamecopy::GameFolder>
 pub fn droidtop_agent_core::gamecopy::pull<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::proto::GameRef, &std::path::Path, &str, &mut dyn droidtop_agent_core::gamecopy::Progress) -> droidtop_agent_core::error::Result<droidtop_agent_core::gamecopy::Copied>
+pub fn droidtop_agent_core::gamecopy::pull_expected<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::proto::GameRef, &std::path::Path, &str, core::option::Option<&str>, &mut dyn droidtop_agent_core::gamecopy::Progress) -> droidtop_agent_core::error::Result<droidtop_agent_core::gamecopy::Copied>
+pub fn droidtop_agent_core::gamecopy::pull_manifest<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::proto::GameRef, &std::path::Path, &str, &droidtop_agent_core::gamecopy::GameFolder, &mut dyn droidtop_agent_core::gamecopy::Progress) -> droidtop_agent_core::error::Result<droidtop_agent_core::gamecopy::Copied>
 pub fn droidtop_agent_core::gamecopy::push<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::proto::GameRef, &std::path::Path, &str, core::option::Option<alloc::string::String>, &mut dyn droidtop_agent_core::gamecopy::Progress) -> droidtop_agent_core::error::Result<droidtop_agent_core::gamecopy::Copied>
+pub fn droidtop_agent_core::gamecopy::push_source<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::proto::GameRef, &droidtop_agent_core::gamecopy::GameSource, &str, &mut dyn droidtop_agent_core::gamecopy::Progress) -> droidtop_agent_core::error::Result<droidtop_agent_core::gamecopy::Copied>
 pub fn droidtop_agent_core::gamecopy::safe_folder_name(&str) -> bool
 pub fn droidtop_agent_core::gamecopy::safe_relative(&str) -> bool
 pub fn droidtop_agent_core::gamecopy::send_file<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &std::path::Path, &str, u64) -> droidtop_agent_core::error::Result<()>
@@ -899,6 +916,29 @@ pub fn droidtop_agent_core::mailbox::seal(&droidtop_agent_core::keys::DeviceKey,
 pub fn droidtop_agent_core::mailbox::unpack(&[u8]) -> droidtop_agent_core::error::Result<(droidtop_agent_core::mailbox::Envelope, &[u8])>
 pub type droidtop_agent_core::mailbox::Collected = (alloc::vec::Vec<droidtop_agent_core::mailbox::Letter>, alloc::vec::Vec<(std::path::PathBuf, alloc::string::String)>)
 pub type droidtop_agent_core::mailbox::CollectedVia = (alloc::vec::Vec<droidtop_agent_core::mailbox::ShareLetter>, alloc::vec::Vec<(alloc::string::String, alloc::string::String)>)
+pub mod droidtop_agent_core::managed_save
+pub struct droidtop_agent_core::managed_save::DirectoryIdentity
+pub droidtop_agent_core::managed_save::DirectoryIdentity::device: u64
+pub droidtop_agent_core::managed_save::DirectoryIdentity::inode: u64
+impl droidtop_agent_core::managed_save::DirectoryIdentity
+pub fn droidtop_agent_core::managed_save::DirectoryIdentity::existing(&std::path::Path) -> droidtop_agent_core::error::Result<Self>
+impl core::clone::Clone for droidtop_agent_core::managed_save::DirectoryIdentity
+pub fn droidtop_agent_core::managed_save::DirectoryIdentity::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::managed_save::DirectoryIdentity
+impl core::cmp::PartialEq for droidtop_agent_core::managed_save::DirectoryIdentity
+pub fn droidtop_agent_core::managed_save::DirectoryIdentity::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::managed_save::DirectoryIdentity
+pub fn droidtop_agent_core::managed_save::DirectoryIdentity::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for droidtop_agent_core::managed_save::DirectoryIdentity
+impl core::marker::StructuralPartialEq for droidtop_agent_core::managed_save::DirectoryIdentity
+pub struct droidtop_agent_core::managed_save::ManagedSaveFile
+impl droidtop_agent_core::managed_save::ManagedSaveFile
+pub fn droidtop_agent_core::managed_save::ManagedSaveFile::apply(&self, &[alloc::string::String], bool, &str) -> droidtop_agent_core::error::Result<usize>
+pub fn droidtop_agent_core::managed_save::ManagedSaveFile::current(&self) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::managed_save::ManagedSaveFile::manifest(&self) -> droidtop_agent_core::error::Result<alloc::vec::Vec<droidtop_agent_core::manifest::FileEntry>>
+pub fn droidtop_agent_core::managed_save::ManagedSaveFile::open(std::path::PathBuf, droidtop_agent_core::managed_save::DirectoryIdentity, droidtop_agent_core::managed_save::DirectoryIdentity, alloc::string::String, u64, std::path::PathBuf, droidtop_agent_core::managed_save::DirectoryIdentity, bool) -> droidtop_agent_core::error::Result<Self>
+pub fn droidtop_agent_core::managed_save::ManagedSaveFile::receive<S: alloc::io::read::Read + core::io::write::Write>(&self, &mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::manifest::FileEntry) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::managed_save::ManagedSaveFile::spec(&self) -> droidtop_agent_core::error::Result<droidtop_agent_core::saves::SaveSpec>
 pub mod droidtop_agent_core::manifest
 pub struct droidtop_agent_core::manifest::FileEntry
 pub droidtop_agent_core::manifest::FileEntry::mtime_ms: i64
@@ -918,6 +958,7 @@ pub fn droidtop_agent_core::manifest::FileEntry::serialize<__S>(&self, __S) -> c
 impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::manifest::FileEntry
 pub fn droidtop_agent_core::manifest::FileEntry::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
 pub fn droidtop_agent_core::manifest::build(alloc::vec::Vec<(alloc::string::String, std::path::PathBuf)>, &droidtop_agent_core::manifest::Manifest) -> droidtop_agent_core::manifest::Manifest
+pub fn droidtop_agent_core::manifest::checked(alloc::vec::Vec<(alloc::string::String, std::path::PathBuf)>) -> droidtop_agent_core::error::Result<droidtop_agent_core::manifest::Manifest>
 pub fn droidtop_agent_core::manifest::from_entries(alloc::vec::Vec<droidtop_agent_core::manifest::FileEntry>) -> droidtop_agent_core::manifest::Manifest
 pub fn droidtop_agent_core::manifest::hash_file(&std::path::Path) -> core::io::error::Result<alloc::string::String>
 pub fn droidtop_agent_core::manifest::key(&str) -> alloc::string::String
@@ -1296,6 +1337,7 @@ pub fn droidtop_agent_core::saves::SaveSpec::deserialize<__D>(__D) -> core::resu
 pub const droidtop_agent_core::saves::PART_SUFFIX: &str
 pub const droidtop_agent_core::saves::TOKENS: &[&str]
 pub fn droidtop_agent_core::saves::collect(&droidtop_agent_core::saves::SaveSpec, &droidtop_agent_core::saves::Roots) -> alloc::vec::Vec<(alloc::string::String, std::path::PathBuf)>
+pub fn droidtop_agent_core::saves::collect_checked(&droidtop_agent_core::saves::SaveSpec, &droidtop_agent_core::saves::Roots) -> droidtop_agent_core::error::Result<alloc::vec::Vec<(alloc::string::String, std::path::PathBuf)>>
 pub fn droidtop_agent_core::saves::glob(&str, &str) -> bool
 pub fn droidtop_agent_core::saves::local_path(&str, &droidtop_agent_core::saves::Roots) -> core::option::Option<std::path::PathBuf>
 pub fn droidtop_agent_core::saves::parse_name(&str) -> core::option::Option<(&'static str, alloc::vec::Vec<&str>)>
@@ -1400,23 +1442,42 @@ pub droidtop_agent_core::savesync::SaveSyncRequest::game: droidtop_agent_core::p
 pub droidtop_agent_core::savesync::SaveSyncRequest::name: &'a str
 pub droidtop_agent_core::savesync::SaveSyncRequest::roots: &'a droidtop_agent_core::saves::Roots
 pub const droidtop_agent_core::savesync::ARCHIVED: usize
+pub fn droidtop_agent_core::savesync::apply_received_files(&droidtop_agent_core::saves::SaveSpec, &droidtop_agent_core::saves::Roots, &[(droidtop_agent_core::manifest::FileEntry, &[u8])], &[alloc::string::String]) -> droidtop_agent_core::error::Result<()>
 pub fn droidtop_agent_core::savesync::archived(&std::path::Path) -> alloc::vec::Vec<std::path::PathBuf>
+pub fn droidtop_agent_core::savesync::checked_entries(&droidtop_agent_core::saves::SaveSpec, &[droidtop_agent_core::manifest::FileEntry]) -> droidtop_agent_core::error::Result<droidtop_agent_core::manifest::Manifest>
 pub fn droidtop_agent_core::savesync::copy_dir(&std::path::Path, &str) -> std::path::PathBuf
 pub fn droidtop_agent_core::savesync::copy_files(&std::path::Path) -> alloc::vec::Vec<(alloc::string::String, std::path::PathBuf)>
 pub fn droidtop_agent_core::savesync::decide(&droidtop_agent_core::manifest::Manifest, &droidtop_agent_core::manifest::Manifest, core::option::Option<&droidtop_agent_core::manifest::Manifest>) -> droidtop_agent_core::savesync::Plan
 pub fn droidtop_agent_core::savesync::entry_for(&str, &std::path::Path) -> droidtop_agent_core::error::Result<droidtop_agent_core::manifest::FileEntry>
 pub fn droidtop_agent_core::savesync::keep_copy(impl core::iter::traits::iterator::Iterator<Item = (alloc::string::String, std::path::PathBuf)>, &std::path::Path, &str) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::savesync::keep_received_copy(&droidtop_agent_core::saves::SaveSpec, &[(droidtop_agent_core::manifest::FileEntry, &[u8])], &std::path::Path, &str) -> droidtop_agent_core::error::Result<()>
 pub fn droidtop_agent_core::savesync::newest_ms(&droidtop_agent_core::manifest::Manifest) -> i64
 pub fn droidtop_agent_core::savesync::post_to_share(&std::path::Path, &droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &droidtop_agent_core::proto::GameRef, &droidtop_agent_core::saves::Roots, &std::path::Path) -> droidtop_agent_core::error::Result<droidtop_agent_core::savesync::Posted>
 pub fn droidtop_agent_core::savesync::post_via(&dyn droidtop_agent_core::share::Share, &droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &droidtop_agent_core::proto::GameRef, &droidtop_agent_core::saves::Roots, &std::path::Path) -> droidtop_agent_core::error::Result<droidtop_agent_core::savesync::Posted>
 pub fn droidtop_agent_core::savesync::posted_path(&std::path::Path) -> std::path::PathBuf
 pub fn droidtop_agent_core::savesync::receive_file<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::manifest::FileEntry, &std::path::Path) -> droidtop_agent_core::error::Result<()>
 pub fn droidtop_agent_core::savesync::restore_copy(&std::path::Path, &droidtop_agent_core::saves::Roots) -> droidtop_agent_core::error::Result<usize>
+pub fn droidtop_agent_core::savesync::restore_copy_checked(&std::path::Path, &droidtop_agent_core::saves::Roots, &droidtop_agent_core::saves::SaveSpec) -> droidtop_agent_core::error::Result<usize>
 pub fn droidtop_agent_core::savesync::send_contents<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &std::path::Path, u64) -> droidtop_agent_core::error::Result<()>
 pub fn droidtop_agent_core::savesync::spec_path(&std::path::Path) -> std::path::PathBuf
 pub fn droidtop_agent_core::savesync::sync<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::savesync::SaveSyncRequest<'_>) -> droidtop_agent_core::error::Result<droidtop_agent_core::savesync::Outcome>
+pub fn droidtop_agent_core::savesync::sync_expected<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::savesync::SaveSyncRequest<'_>, &droidtop_agent_core::saves::SaveSpec) -> droidtop_agent_core::error::Result<droidtop_agent_core::savesync::Outcome>
+pub fn droidtop_agent_core::savesync::sync_expected_file<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::savesync::SaveSyncRequest<'_>, &str, u64) -> droidtop_agent_core::error::Result<droidtop_agent_core::savesync::Outcome>
 pub fn droidtop_agent_core::savesync::utc_stamp(std::time::SystemTime) -> alloc::string::String
 pub mod droidtop_agent_core::server
+pub struct droidtop_agent_core::server::SaveFilePolicy
+pub droidtop_agent_core::server::SaveFilePolicy::max_bytes: u64
+pub droidtop_agent_core::server::SaveFilePolicy::name: alloc::string::String
+impl droidtop_agent_core::server::SaveFilePolicy
+pub fn droidtop_agent_core::server::SaveFilePolicy::allows(&self, &str, u64) -> bool
+impl core::clone::Clone for droidtop_agent_core::server::SaveFilePolicy
+pub fn droidtop_agent_core::server::SaveFilePolicy::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::server::SaveFilePolicy
+impl core::cmp::PartialEq for droidtop_agent_core::server::SaveFilePolicy
+pub fn droidtop_agent_core::server::SaveFilePolicy::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::server::SaveFilePolicy
+pub fn droidtop_agent_core::server::SaveFilePolicy::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::server::SaveFilePolicy
 pub trait droidtop_agent_core::server::Host: core::marker::Send + core::marker::Sync
 pub fn droidtop_agent_core::server::Host::announce(&self, &windowcast_identity::PeerId, droidtop_agent_core::proto::Announcements) -> droidtop_agent_core::error::Result<droidtop_agent_core::proto::Announcements>
 pub fn droidtop_agent_core::server::Host::app_arrived(&self, &windowcast_identity::PeerId, &droidtop_agent_core::apps::AppOffer, &std::path::Path) -> droidtop_agent_core::apps::OfferState
@@ -1438,12 +1499,16 @@ pub fn droidtop_agent_core::server::Host::extra_features(&self) -> alloc::vec::V
 pub fn droidtop_agent_core::server::Host::game_arrived(&self, &droidtop_agent_core::proto::GameRef, &std::path::Path)
 pub fn droidtop_agent_core::server::Host::game_folder(&self, &droidtop_agent_core::proto::GameRef) -> core::option::Option<(std::path::PathBuf, core::option::Option<alloc::string::String>)>
 pub fn droidtop_agent_core::server::Host::game_inbox(&self) -> core::result::Result<std::path::PathBuf, alloc::string::String>
+pub fn droidtop_agent_core::server::Host::game_inbox_for(&self, &droidtop_agent_core::proto::GameRef) -> core::result::Result<std::path::PathBuf, alloc::string::String>
+pub fn droidtop_agent_core::server::Host::game_source(&self, &droidtop_agent_core::proto::GameRef) -> core::option::Option<droidtop_agent_core::gamecopy::GameSource>
 pub fn droidtop_agent_core::server::Host::hello(&self, &windowcast_identity::PeerId, core::option::Option<&str>)
 pub fn droidtop_agent_core::server::Host::launch_game(&self, &windowcast_identity::PeerId, &droidtop_agent_core::proto::GameRef, core::option::Option<&droidtop_agent_core::proto::StreamAsk>) -> droidtop_agent_core::proto::Launch
 pub fn droidtop_agent_core::server::Host::library_pull(&self, &windowcast_identity::PeerId, u64) -> droidtop_agent_core::error::Result<(alloc::vec::Vec<droidtop_agent_core::library::Change>, u64)>
 pub fn droidtop_agent_core::server::Host::library_push(&self, &windowcast_identity::PeerId, alloc::vec::Vec<droidtop_agent_core::library::Change>) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::server::Host::managed_save(&self, &windowcast_identity::PeerId, &droidtop_agent_core::proto::GameRef) -> core::option::Option<droidtop_agent_core::error::Result<&droidtop_agent_core::managed_save::ManagedSaveFile>>
 pub fn droidtop_agent_core::server::Host::name(&self) -> alloc::string::String
 pub fn droidtop_agent_core::server::Host::offers(&self, &windowcast_identity::PeerId) -> droidtop_agent_core::proto::Offer
+pub fn droidtop_agent_core::server::Host::save_file_policy(&self, &droidtop_agent_core::proto::GameRef) -> core::option::Option<droidtop_agent_core::server::SaveFilePolicy>
 pub fn droidtop_agent_core::server::Host::saves(&self, &droidtop_agent_core::proto::GameRef) -> core::option::Option<(droidtop_agent_core::saves::SaveSpec, droidtop_agent_core::saves::Roots)>
 pub fn droidtop_agent_core::server::Host::saves_synced(&self, &windowcast_identity::PeerId, &droidtop_agent_core::proto::GameRef, usize, usize, usize)
 pub fn droidtop_agent_core::server::Host::syncs_contexts(&self, &windowcast_identity::PeerId) -> bool

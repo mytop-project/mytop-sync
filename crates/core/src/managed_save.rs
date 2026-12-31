@@ -58,6 +58,10 @@ impl ManagedSaveFile {
     /// The identities come from a locally approved existing root, its exact
     /// existing parent and an independently admitted archive directory.
     /// Never create these directories or assume a missing mount is empty.
+    // Keep the existing public constructor used by OniiDroid's native save
+    // adapter. The independently checked root/parent/archive identities and
+    // limits must remain explicit; grouping them would break existing callers.
+    #[expect(clippy::too_many_arguments, reason = "preserve the public managed-save authority constructor")]
     pub fn open(
         root_path: PathBuf,
         root_id: DirectoryIdentity,

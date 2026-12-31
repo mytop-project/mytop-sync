@@ -147,7 +147,7 @@ fn a_newer_version_is_copied_beside_the_old_one_and_resumes() {
         assert!(interrupted.is_err());
     });
     let held = gamecopy::describe(&part, None).unwrap().bytes();
-    assert!(held >= 1_000_000 && held < 2_500_019);
+    assert!((1_000_000..2_500_019).contains(&held));
     assert!(!shelf.join("Testgame v1.1").exists());
 
     // The same game arriving from a different authenticated host cannot reuse the partial.
