@@ -20,8 +20,8 @@ use droidtop_agent_core::keys::{DeviceKey, PeerId};
 use droidtop_agent_core::library::Library;
 use droidtop_agent_core::pairing::Kind;
 use droidtop_agent_core::proto::{check_announcements, Announcements, Offer};
+use onii_windowcast_rs::{Identity, TrustStore};
 use serde::{Deserialize, Serialize};
-use windowcast_identity::{Identity, TrustStore};
 
 /// Where the agent keeps its files.
 #[derive(Debug, Clone)]
@@ -31,7 +31,7 @@ pub struct Dirs {
     /// The library, the Ludusavi index and the save archives.
     pub data: PathBuf,
     /// This computer's identity and trusted devices: windowcast's host folder
-    /// (`windowcast_identity::computer_dir`), shared with windowcast, or the
+    /// (`onii_windowcast_rs::computer_dir`), shared with windowcast, or the
     /// agent's own folder when `DROIDTOP_AGENT_HOME` makes it portable.
     pub computer: PathBuf,
 }
@@ -46,7 +46,7 @@ impl Dirs {
                 let config =
                     dirs::config_dir().ok_or_else(|| io::Error::other("no settings folder on this system"))?.join("droidtop-agent");
                 let data = dirs::data_local_dir().ok_or_else(|| io::Error::other("no data folder on this system"))?.join("droidtop-agent");
-                Dirs { config, data, computer: windowcast_identity::computer_dir() }
+                Dirs { config, data, computer: onii_windowcast_rs::computer_dir() }
             }
         };
         fs::create_dir_all(&dirs.config)?;
@@ -57,11 +57,11 @@ impl Dirs {
 
     /// This computer's identity, shared with windowcast's host.
     pub fn identity(&self) -> PathBuf {
-        self.computer.join(windowcast_identity::HOST_IDENTITY_FILE)
+        self.computer.join(onii_windowcast_rs::HOST_IDENTITY_FILE)
     }
     /// The devices this computer trusts, shared with windowcast's host.
     pub fn trust(&self) -> PathBuf {
-        self.computer.join(windowcast_identity::HOST_TRUST_FILE)
+        self.computer.join(onii_windowcast_rs::HOST_TRUST_FILE)
     }
     /// Where the agent kept its own identity and trusted devices before it
     /// shared windowcast's.
@@ -280,11 +280,21 @@ pub fn migrate(dirs: &Dirs, paired: bool) -> io::Result<()> {
     }
     if own_trust.is_file() {
         let theirs = TrustStore::load(&own_trust).map_err(|e| io::Error::other(e.to_string()))?;
-        TrustStore::update(&dirs.trust(), |t| theirs.peers().for_each(|p| t.pin(*p))).map_err(|e| io::Error::other(e.to_string()))?;
+        update_trust(&dirs.trust(), |t| theirs.peers().into_iter().for_each(|p| t.pin(p))).map_err(|e| io::Error::other(e.to_string()))?;
         fs::rename(&own_trust, own_trust.with_extension("moved"))?;
     }
     fs::rename(&own_id, own_id.with_extension("key.moved"))?;
     Ok(())
+}
+
+/// Changes the trusted list at `path` as it is on disk now and saves it, so two programs sharing one list
+/// (windowcast's host and the agent) each pin and revoke without dropping the other's changes. Returns the list
+/// as saved.
+fn update_trust(path: &Path, change: impl FnOnce(&mut TrustStore)) -> Result<TrustStore, onii_windowcast_rs::Error> {
+    let mut store = TrustStore::load(path)?;
+    change(&mut store);
+    store.save(path)?;
+    Ok(store)
 }
 
 pub fn read_json<T: for<'de> Deserialize<'de> + Default>(path: &Path) -> io::Result<T> {
@@ -580,7 +590,7 @@ impl Store {
 
     /// Pins a newly paired device and remembers its name and kind.
     pub fn add_device(&self, peer: PeerId, name: &str, kind: Kind) -> io::Result<()> {
-        TrustStore::update(&self.dirs.trust(), |t| t.pin(peer)).map_err(|e| io::Error::other(e.to_string()))?;
+        update_trust(&self.dirs.trust(), |t| t.pin(peer)).map_err(|e| io::Error::other(e.to_string()))?;
         self.edit_devices(|devices| {
             devices.retain(|d| d.id != peer.to_hex());
             devices.push(Device {
@@ -649,7 +659,7 @@ impl Store {
                 None => (Err(io::Error::other("only a paired device can watch a game here")), false),
             }
         })?;
-        TrustStore::update(&self.dirs.trust(), |t| {
+        update_trust(&self.dirs.trust(), |t| {
             if let Some(old) = before.as_deref().and_then(|o| PeerId::from_hex(o).ok()) {
                 t.revoke(&old);
             }
@@ -664,7 +674,7 @@ impl Store {
     pub fn remove_device(&self, peer: &PeerId) -> io::Result<()> {
         let viewer =
             self.devices_now().into_iter().find(|d| d.id == peer.to_hex()).and_then(|d| d.viewer).and_then(|v| PeerId::from_hex(&v).ok());
-        TrustStore::update(&self.dirs.trust(), |t| {
+        update_trust(&self.dirs.trust(), |t| {
             t.revoke(peer);
             if let Some(v) = &viewer {
                 t.revoke(v);
@@ -784,7 +794,7 @@ mod tests {
     fn own(d: &Dirs, trusted: &PeerId) -> Vec<u8> {
         let seed = DeviceKey::generate().seed().to_vec();
         fs::write(d.own_identity(), &seed).unwrap();
-        TrustStore::update(&d.own_trust(), |t| t.pin(*trusted)).unwrap();
+        update_trust(&d.own_trust(), |t| t.pin(*trusted)).unwrap();
         seed
     }
 
@@ -867,7 +877,7 @@ mod tests {
         let d = dirs("lost");
         let agent = Store::open_in(d.clone()).unwrap();
         let handheld = DeviceKey::generate().peer_id();
-        TrustStore::update(&d.trust(), |t| t.pin(handheld)).unwrap();
+        update_trust(&d.trust(), |t| t.pin(handheld)).unwrap();
         agent.edit_library(|lib| {
             let game = droidtop_agent_core::library::ScannedGame {
                 key: "title:x".into(),
@@ -906,7 +916,7 @@ mod tests {
         let (handheld, viewer) = (DeviceKey::generate().peer_id(), DeviceKey::generate().peer_id());
         let shared = DeviceKey::generate().seed().to_vec();
         fs::write(d.identity(), &shared).unwrap();
-        TrustStore::update(&d.trust(), |t| t.pin(viewer)).unwrap();
+        update_trust(&d.trust(), |t| t.pin(viewer)).unwrap();
         let seed = own(&d, &handheld);
         migrate(&d, true).unwrap();
         assert_eq!(fs::read(d.identity()).unwrap(), shared);

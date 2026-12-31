@@ -110,12 +110,12 @@ pub fn droidtop_agent_core::apps::AppOffer::deserialize<__D>(__D) -> core::resul
 pub struct droidtop_agent_core::apps::Incoming
 pub droidtop_agent_core::apps::Incoming::offer: droidtop_agent_core::apps::AppOffer
 pub droidtop_agent_core::apps::Incoming::part: std::path::PathBuf
-pub droidtop_agent_core::apps::Incoming::peer: windowcast_identity::PeerId
+pub droidtop_agent_core::apps::Incoming::peer: onii_windowcast_rs::PeerId
 pub droidtop_agent_core::apps::Incoming::target: std::path::PathBuf
 impl droidtop_agent_core::apps::Incoming
 pub fn droidtop_agent_core::apps::Incoming::finish(self) -> droidtop_agent_core::error::Result<(droidtop_agent_core::apps::AppOffer, std::path::PathBuf)>
 pub fn droidtop_agent_core::apps::Incoming::receive<S: alloc::io::read::Read + core::io::write::Write>(&self, &mut droidtop_agent_core::channel::Channel<S>, &str) -> droidtop_agent_core::error::Result<()>
-pub fn droidtop_agent_core::apps::Incoming::start(windowcast_identity::PeerId, droidtop_agent_core::apps::AppOffer, &std::path::Path) -> droidtop_agent_core::error::Result<(droidtop_agent_core::apps::Incoming, alloc::vec::Vec<u64>)>
+pub fn droidtop_agent_core::apps::Incoming::start(onii_windowcast_rs::PeerId, droidtop_agent_core::apps::AppOffer, &std::path::Path) -> droidtop_agent_core::error::Result<(droidtop_agent_core::apps::Incoming, alloc::vec::Vec<u64>)>
 pub const droidtop_agent_core::apps::BASE_APK: &str
 pub const droidtop_agent_core::apps::DATA_TAR: &str
 pub const droidtop_agent_core::apps::FEATURE: &str
@@ -143,20 +143,20 @@ pub fn droidtop_agent_core::apps::whole(&std::path::Path, &droidtop_agent_core::
 pub fn droidtop_agent_core::apps::withdraw<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &str) -> droidtop_agent_core::error::Result<()>
 pub mod droidtop_agent_core::cert
 pub fn droidtop_agent_core::cert::certificate(&droidtop_agent_core::keys::DeviceKey) -> droidtop_agent_core::error::Result<rustls_pki_types::CertificateDer<'static>>
-pub fn droidtop_agent_core::cert::client_config(&droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId) -> droidtop_agent_core::error::Result<rustls::client::client_conn::ClientConfig>
-pub fn droidtop_agent_core::cert::fingerprint(&windowcast_identity::PeerId) -> [u8; 32]
-pub fn droidtop_agent_core::cert::fingerprint_hex(&windowcast_identity::PeerId) -> alloc::string::String
+pub fn droidtop_agent_core::cert::client_config(&droidtop_agent_core::keys::DeviceKey, &onii_windowcast_rs::PeerId) -> droidtop_agent_core::error::Result<rustls::client::client_conn::ClientConfig>
+pub fn droidtop_agent_core::cert::fingerprint(&onii_windowcast_rs::PeerId) -> [u8; 32]
+pub fn droidtop_agent_core::cert::fingerprint_hex(&onii_windowcast_rs::PeerId) -> alloc::string::String
 pub fn droidtop_agent_core::cert::named_index(&[&droidtop_agent_core::keys::DeviceKey], core::option::Option<&str>) -> usize
-pub fn droidtop_agent_core::cert::peer_of(&rustls_pki_types::CertificateDer<'_>) -> droidtop_agent_core::error::Result<windowcast_identity::PeerId>
+pub fn droidtop_agent_core::cert::peer_of(&rustls_pki_types::CertificateDer<'_>) -> droidtop_agent_core::error::Result<onii_windowcast_rs::PeerId>
 pub fn droidtop_agent_core::cert::server_config(&[&droidtop_agent_core::keys::DeviceKey]) -> droidtop_agent_core::error::Result<rustls::server::server_conn::ServerConfig>
-pub fn droidtop_agent_core::cert::server_name(&windowcast_identity::PeerId) -> rustls_pki_types::server_name::ServerName<'static>
+pub fn droidtop_agent_core::cert::server_name(&onii_windowcast_rs::PeerId) -> rustls_pki_types::server_name::ServerName<'static>
 pub mod droidtop_agent_core::channel
 pub struct droidtop_agent_core::channel::Channel<S: alloc::io::read::Read + core::io::write::Write>
 impl<S: alloc::io::read::Read + core::io::write::Write> droidtop_agent_core::channel::Channel<S>
-pub fn droidtop_agent_core::channel::Channel<S>::accept(S, &droidtop_agent_core::keys::DeviceKey, impl core::ops::function::Fn(&windowcast_identity::PeerId) -> bool) -> droidtop_agent_core::error::Result<Self>
-pub fn droidtop_agent_core::channel::Channel<S>::accept_any(S, &[&droidtop_agent_core::keys::DeviceKey], impl core::ops::function::Fn(&windowcast_identity::PeerId) -> bool) -> droidtop_agent_core::error::Result<(Self, usize)>
-pub fn droidtop_agent_core::channel::Channel<S>::connect(S, &droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId) -> droidtop_agent_core::error::Result<Self>
-pub fn droidtop_agent_core::channel::Channel<S>::peer(&self) -> windowcast_identity::PeerId
+pub fn droidtop_agent_core::channel::Channel<S>::accept(S, &droidtop_agent_core::keys::DeviceKey, impl core::ops::function::Fn(&onii_windowcast_rs::PeerId) -> bool) -> droidtop_agent_core::error::Result<Self>
+pub fn droidtop_agent_core::channel::Channel<S>::accept_any(S, &[&droidtop_agent_core::keys::DeviceKey], impl core::ops::function::Fn(&onii_windowcast_rs::PeerId) -> bool) -> droidtop_agent_core::error::Result<(Self, usize)>
+pub fn droidtop_agent_core::channel::Channel<S>::connect(S, &droidtop_agent_core::keys::DeviceKey, &onii_windowcast_rs::PeerId) -> droidtop_agent_core::error::Result<Self>
+pub fn droidtop_agent_core::channel::Channel<S>::peer(&self) -> onii_windowcast_rs::PeerId
 pub fn droidtop_agent_core::channel::Channel<S>::recv(&mut self) -> droidtop_agent_core::error::Result<alloc::vec::Vec<u8>>
 pub fn droidtop_agent_core::channel::Channel<S>::recv_json<T: serde_core::de::DeserializeOwned>(&mut self) -> droidtop_agent_core::error::Result<T>
 pub fn droidtop_agent_core::channel::Channel<S>::send(&mut self, &[u8]) -> droidtop_agent_core::error::Result<()>
@@ -214,7 +214,7 @@ pub droidtop_agent_core::client::Session::ch: droidtop_agent_core::channel::Chan
 pub droidtop_agent_core::client::Session::disco: core::option::Option<alloc::string::String>
 pub droidtop_agent_core::client::Session::endpoints: alloc::vec::Vec<alloc::string::String>
 pub droidtop_agent_core::client::Session::features: alloc::vec::Vec<alloc::string::String>
-pub droidtop_agent_core::client::Session::moved_to: core::option::Option<windowcast_identity::PeerId>
+pub droidtop_agent_core::client::Session::moved_to: core::option::Option<onii_windowcast_rs::PeerId>
 pub droidtop_agent_core::client::Session::name: alloc::string::String
 pub droidtop_agent_core::client::Session::path: droidtop_agent_core::client::Path
 impl droidtop_agent_core::client::Session
@@ -224,17 +224,17 @@ pub struct droidtop_agent_core::client::Target<'a>
 pub droidtop_agent_core::client::Target::addresses: &'a [alloc::string::String]
 pub droidtop_agent_core::client::Target::disco: core::option::Option<&'a str>
 pub droidtop_agent_core::client::Target::name: &'a str
-pub droidtop_agent_core::client::Target::peer: windowcast_identity::PeerId
+pub droidtop_agent_core::client::Target::peer: onii_windowcast_rs::PeerId
 pub droidtop_agent_core::client::Target::rendezvous: core::option::Option<&'a droidtop_agent_core::client::RendezvousSettings>
 pub fn droidtop_agent_core::client::connect(&droidtop_agent_core::keys::DeviceKey, &droidtop_agent_core::client::Target<'_>) -> core::result::Result<droidtop_agent_core::client::Session, droidtop_agent_core::client::ConnectError>
 pub mod droidtop_agent_core::confirm
 pub struct droidtop_agent_core::confirm::Comparing
 pub droidtop_agent_core::confirm::Comparing::code: alloc::string::String
-pub droidtop_agent_core::confirm::Comparing::other: windowcast_identity::PeerId
+pub droidtop_agent_core::confirm::Comparing::other: onii_windowcast_rs::PeerId
 impl droidtop_agent_core::confirm::Comparing
 pub fn droidtop_agent_core::confirm::Comparing::finish<S: alloc::io::read::Read + core::io::write::Write>(self, &mut S, &droidtop_agent_core::keys::DeviceKey, &str, droidtop_agent_core::pairing::Kind, bool) -> droidtop_agent_core::error::Result<droidtop_agent_core::pairing::Paired>
 pub fn droidtop_agent_core::confirm::client_start<S: alloc::io::read::Read + core::io::write::Write>(&mut S, &droidtop_agent_core::keys::DeviceKey) -> droidtop_agent_core::error::Result<droidtop_agent_core::confirm::Comparing>
-pub fn droidtop_agent_core::confirm::code(&windowcast_identity::PeerId, &windowcast_identity::PeerId, &[u8; 32], &[u8; 32]) -> alloc::string::String
+pub fn droidtop_agent_core::confirm::code(&onii_windowcast_rs::PeerId, &onii_windowcast_rs::PeerId, &[u8; 32], &[u8; 32]) -> alloc::string::String
 pub fn droidtop_agent_core::confirm::host_start<S: alloc::io::read::Read + core::io::write::Write>(&mut S, &droidtop_agent_core::keys::DeviceKey) -> droidtop_agent_core::error::Result<droidtop_agent_core::confirm::Comparing>
 pub mod droidtop_agent_core::context
 pub enum droidtop_agent_core::context::Direction
@@ -452,7 +452,7 @@ pub fn droidtop_agent_core::discovery::Announce::deserialize<__D>(__D) -> core::
 pub struct droidtop_agent_core::discovery::Found
 pub droidtop_agent_core::discovery::Found::addr: core::net::socket_addr::SocketAddr
 pub droidtop_agent_core::discovery::Found::name: alloc::string::String
-pub droidtop_agent_core::discovery::Found::peer: windowcast_identity::PeerId
+pub droidtop_agent_core::discovery::Found::peer: onii_windowcast_rs::PeerId
 impl core::clone::Clone for droidtop_agent_core::discovery::Found
 pub fn droidtop_agent_core::discovery::Found::clone(&self) -> Self
 impl core::fmt::Debug for droidtop_agent_core::discovery::Found
@@ -479,10 +479,10 @@ impl droidtop_agent_core::discovery::OfferLease
 pub fn droidtop_agent_core::discovery::OfferLease::withdraw(&self) -> bool
 impl core::ops::drop::Drop for droidtop_agent_core::discovery::OfferLease
 pub fn droidtop_agent_core::discovery::OfferLease::drop(&mut self)
-pub fn droidtop_agent_core::discovery::answer_agent_queries(&std::net::udp::UdpSocket, &droidtop_agent_core::keys::DeviceKey, &str, u16, impl core::ops::function::Fn(&windowcast_identity::PeerId) -> bool, &core::sync::atomic::AtomicBool) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::discovery::answer_agent_queries(&std::net::udp::UdpSocket, &droidtop_agent_core::keys::DeviceKey, &str, u16, impl core::ops::function::Fn(&onii_windowcast_rs::PeerId) -> bool, &core::sync::atomic::AtomicBool) -> core::io::error::Result<()>
 pub fn droidtop_agent_core::discovery::answer_offers(&std::net::udp::UdpSocket, &core::sync::atomic::AtomicBool) -> core::io::error::Result<()>
 pub fn droidtop_agent_core::discovery::answer_pairing(&std::net::udp::UdpSocket, &droidtop_agent_core::discovery::Announce, &core::sync::atomic::AtomicBool) -> core::io::error::Result<()>
-pub fn droidtop_agent_core::discovery::find_agents(&windowcast_identity::PeerId, &[windowcast_identity::PeerId], core::time::Duration) -> core::io::error::Result<alloc::vec::Vec<droidtop_agent_core::discovery::Found>>
+pub fn droidtop_agent_core::discovery::find_agents(&onii_windowcast_rs::PeerId, &[onii_windowcast_rs::PeerId], core::time::Duration) -> core::io::error::Result<alloc::vec::Vec<droidtop_agent_core::discovery::Found>>
 pub fn droidtop_agent_core::discovery::find_computers(core::time::Duration) -> core::io::error::Result<alloc::vec::Vec<(droidtop_agent_core::discovery::Offer, core::net::socket_addr::SocketAddr)>>
 pub fn droidtop_agent_core::discovery::find_pairing(core::time::Duration) -> core::io::error::Result<alloc::vec::Vec<(droidtop_agent_core::discovery::Announce, core::net::socket_addr::SocketAddr)>>
 pub fn droidtop_agent_core::discovery::offer(core::option::Option<droidtop_agent_core::discovery::Offer>)
@@ -615,18 +615,18 @@ pub mod droidtop_agent_core::keys
 pub use droidtop_agent_core::keys::PeerId
 pub struct droidtop_agent_core::keys::DeviceKey
 impl droidtop_agent_core::keys::DeviceKey
-pub fn droidtop_agent_core::keys::DeviceKey::from_identity(&windowcast_identity::Identity) -> Self
+pub fn droidtop_agent_core::keys::DeviceKey::from_identity(&onii_windowcast_rs::Identity) -> Self
 pub fn droidtop_agent_core::keys::DeviceKey::from_seed(&[u8]) -> droidtop_agent_core::error::Result<Self>
 pub fn droidtop_agent_core::keys::DeviceKey::generate() -> Self
-pub fn droidtop_agent_core::keys::DeviceKey::peer_id(&self) -> windowcast_identity::PeerId
+pub fn droidtop_agent_core::keys::DeviceKey::peer_id(&self) -> onii_windowcast_rs::PeerId
 pub fn droidtop_agent_core::keys::DeviceKey::seed(&self) -> [u8; 32]
-pub fn droidtop_agent_core::keys::DeviceKey::shared_secret(&self, &windowcast_identity::PeerId) -> droidtop_agent_core::error::Result<[u8; 32]>
+pub fn droidtop_agent_core::keys::DeviceKey::shared_secret(&self, &onii_windowcast_rs::PeerId) -> droidtop_agent_core::error::Result<[u8; 32]>
 pub fn droidtop_agent_core::keys::DeviceKey::sign(&self, &[u8]) -> [u8; 64]
 pub fn droidtop_agent_core::keys::DeviceKey::x25519_public(&self) -> [u8; 32]
 pub fn droidtop_agent_core::keys::DeviceKey::x25519_secret(&self) -> [u8; 32]
-pub fn droidtop_agent_core::keys::short(&windowcast_identity::PeerId) -> alloc::string::String
-pub fn droidtop_agent_core::keys::verify(&windowcast_identity::PeerId, &[u8], &[u8]) -> bool
-pub fn droidtop_agent_core::keys::x25519_public_of(&windowcast_identity::PeerId) -> droidtop_agent_core::error::Result<[u8; 32]>
+pub fn droidtop_agent_core::keys::short(&onii_windowcast_rs::PeerId) -> alloc::string::String
+pub fn droidtop_agent_core::keys::verify(&onii_windowcast_rs::PeerId, &[u8], &[u8]) -> bool
+pub fn droidtop_agent_core::keys::x25519_public_of(&onii_windowcast_rs::PeerId) -> droidtop_agent_core::error::Result<[u8; 32]>
 pub mod droidtop_agent_core::library
 pub enum droidtop_agent_core::library::Change
 pub droidtop_agent_core::library::Change::Install
@@ -768,15 +768,15 @@ impl droidtop_agent_core::library::Library
 pub fn droidtop_agent_core::library::Library::apply(&mut self, droidtop_agent_core::library::Change) -> bool
 pub fn droidtop_agent_core::library::Library::canonical(&self, &str) -> alloc::string::String
 pub fn droidtop_agent_core::library::Library::changes_since(&self, u64) -> (alloc::vec::Vec<droidtop_agent_core::library::Change>, u64)
-pub fn droidtop_agent_core::library::Library::link(&mut self, &windowcast_identity::PeerId, &str, core::option::Option<&str>) -> bool
+pub fn droidtop_agent_core::library::Library::link(&mut self, &onii_windowcast_rs::PeerId, &str, core::option::Option<&str>) -> bool
 pub fn droidtop_agent_core::library::Library::load(&std::path::Path) -> core::io::error::Result<droidtop_agent_core::library::Library>
-pub fn droidtop_agent_core::library::Library::mark(&mut self, &windowcast_identity::PeerId, &str, &str, serde_json::value::Value) -> bool
+pub fn droidtop_agent_core::library::Library::mark(&mut self, &onii_windowcast_rs::PeerId, &str, &str, serde_json::value::Value) -> bool
 pub fn droidtop_agent_core::library::Library::marks_to_write(&self, &droidtop_agent_core::library::Marks) -> droidtop_agent_core::library::Marks
-pub fn droidtop_agent_core::library::Library::note_marks(&mut self, &windowcast_identity::PeerId, &droidtop_agent_core::library::Marks) -> usize
+pub fn droidtop_agent_core::library::Library::note_marks(&mut self, &onii_windowcast_rs::PeerId, &droidtop_agent_core::library::Marks) -> usize
 pub fn droidtop_agent_core::library::Library::save(&self, &std::path::Path) -> core::io::error::Result<()>
 pub fn droidtop_agent_core::library::Library::seq(&self) -> u64
 pub fn droidtop_agent_core::library::Library::tick(&mut self, u64) -> droidtop_agent_core::library::Hlc
-pub fn droidtop_agent_core::library::Library::update_device(&mut self, &windowcast_identity::PeerId, &str, alloc::vec::Vec<droidtop_agent_core::library::ScannedGame>) -> usize
+pub fn droidtop_agent_core::library::Library::update_device(&mut self, &onii_windowcast_rs::PeerId, &str, alloc::vec::Vec<droidtop_agent_core::library::ScannedGame>) -> usize
 impl core::clone::Clone for droidtop_agent_core::library::Library
 pub fn droidtop_agent_core::library::Library::clone(&self) -> Self
 impl core::default::Default for droidtop_agent_core::library::Library
@@ -849,7 +849,7 @@ impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::library::Ver
 pub fn droidtop_agent_core::library::VersionSeen::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
 pub const droidtop_agent_core::library::LINK_FEATURE: &str
 pub const droidtop_agent_core::library::VERSION_HISTORY: usize
-pub fn droidtop_agent_core::library::device_tag(&windowcast_identity::PeerId) -> u64
+pub fn droidtop_agent_core::library::device_tag(&onii_windowcast_rs::PeerId) -> u64
 pub fn droidtop_agent_core::library::now_ms() -> i64
 pub fn droidtop_agent_core::library::title_key(&str) -> alloc::string::String
 pub type droidtop_agent_core::library::Marks = alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::value::Value>>
@@ -897,22 +897,22 @@ pub fn droidtop_agent_core::mailbox::Envelope::serialize<__S>(&self, __S) -> cor
 impl<'de> serde_core::de::Deserialize<'de> for droidtop_agent_core::mailbox::Envelope
 pub fn droidtop_agent_core::mailbox::Envelope::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
 pub struct droidtop_agent_core::mailbox::Letter
-pub droidtop_agent_core::mailbox::Letter::from: windowcast_identity::PeerId
+pub droidtop_agent_core::mailbox::Letter::from: onii_windowcast_rs::PeerId
 pub droidtop_agent_core::mailbox::Letter::path: std::path::PathBuf
 pub droidtop_agent_core::mailbox::Letter::payload: alloc::vec::Vec<u8>
 pub struct droidtop_agent_core::mailbox::ShareLetter
-pub droidtop_agent_core::mailbox::ShareLetter::from: windowcast_identity::PeerId
+pub droidtop_agent_core::mailbox::ShareLetter::from: onii_windowcast_rs::PeerId
 pub droidtop_agent_core::mailbox::ShareLetter::path: alloc::string::String
 pub droidtop_agent_core::mailbox::ShareLetter::payload: alloc::vec::Vec<u8>
-pub fn droidtop_agent_core::mailbox::collect(&std::path::Path, &droidtop_agent_core::keys::DeviceKey, impl core::ops::function::Fn(&windowcast_identity::PeerId) -> bool) -> core::io::error::Result<droidtop_agent_core::mailbox::Collected>
-pub fn droidtop_agent_core::mailbox::collect_via(&dyn droidtop_agent_core::share::Share, &droidtop_agent_core::keys::DeviceKey, impl core::ops::function::Fn(&windowcast_identity::PeerId) -> bool) -> core::io::error::Result<droidtop_agent_core::mailbox::CollectedVia>
-pub fn droidtop_agent_core::mailbox::inbox(&std::path::Path, &windowcast_identity::PeerId) -> std::path::PathBuf
-pub fn droidtop_agent_core::mailbox::inbox_path(&windowcast_identity::PeerId) -> alloc::string::String
-pub fn droidtop_agent_core::mailbox::open(&droidtop_agent_core::keys::DeviceKey, &[u8], impl core::ops::function::Fn(&windowcast_identity::PeerId) -> bool) -> droidtop_agent_core::error::Result<(windowcast_identity::PeerId, alloc::vec::Vec<u8>)>
+pub fn droidtop_agent_core::mailbox::collect(&std::path::Path, &droidtop_agent_core::keys::DeviceKey, impl core::ops::function::Fn(&onii_windowcast_rs::PeerId) -> bool) -> core::io::error::Result<droidtop_agent_core::mailbox::Collected>
+pub fn droidtop_agent_core::mailbox::collect_via(&dyn droidtop_agent_core::share::Share, &droidtop_agent_core::keys::DeviceKey, impl core::ops::function::Fn(&onii_windowcast_rs::PeerId) -> bool) -> core::io::error::Result<droidtop_agent_core::mailbox::CollectedVia>
+pub fn droidtop_agent_core::mailbox::inbox(&std::path::Path, &onii_windowcast_rs::PeerId) -> std::path::PathBuf
+pub fn droidtop_agent_core::mailbox::inbox_path(&onii_windowcast_rs::PeerId) -> alloc::string::String
+pub fn droidtop_agent_core::mailbox::open(&droidtop_agent_core::keys::DeviceKey, &[u8], impl core::ops::function::Fn(&onii_windowcast_rs::PeerId) -> bool) -> droidtop_agent_core::error::Result<(onii_windowcast_rs::PeerId, alloc::vec::Vec<u8>)>
 pub fn droidtop_agent_core::mailbox::pack(&droidtop_agent_core::mailbox::Envelope, &[alloc::vec::Vec<u8>]) -> droidtop_agent_core::error::Result<alloc::vec::Vec<u8>>
-pub fn droidtop_agent_core::mailbox::post(&std::path::Path, &droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &[u8]) -> droidtop_agent_core::error::Result<std::path::PathBuf>
-pub fn droidtop_agent_core::mailbox::post_via(&dyn droidtop_agent_core::share::Share, &droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &[u8]) -> droidtop_agent_core::error::Result<alloc::string::String>
-pub fn droidtop_agent_core::mailbox::seal(&droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &[u8]) -> droidtop_agent_core::error::Result<alloc::vec::Vec<u8>>
+pub fn droidtop_agent_core::mailbox::post(&std::path::Path, &droidtop_agent_core::keys::DeviceKey, &onii_windowcast_rs::PeerId, &[u8]) -> droidtop_agent_core::error::Result<std::path::PathBuf>
+pub fn droidtop_agent_core::mailbox::post_via(&dyn droidtop_agent_core::share::Share, &droidtop_agent_core::keys::DeviceKey, &onii_windowcast_rs::PeerId, &[u8]) -> droidtop_agent_core::error::Result<alloc::string::String>
+pub fn droidtop_agent_core::mailbox::seal(&droidtop_agent_core::keys::DeviceKey, &onii_windowcast_rs::PeerId, &[u8]) -> droidtop_agent_core::error::Result<alloc::vec::Vec<u8>>
 pub fn droidtop_agent_core::mailbox::unpack(&[u8]) -> droidtop_agent_core::error::Result<(droidtop_agent_core::mailbox::Envelope, &[u8])>
 pub type droidtop_agent_core::mailbox::Collected = (alloc::vec::Vec<droidtop_agent_core::mailbox::Letter>, alloc::vec::Vec<(std::path::PathBuf, alloc::string::String)>)
 pub type droidtop_agent_core::mailbox::CollectedVia = (alloc::vec::Vec<droidtop_agent_core::mailbox::ShareLetter>, alloc::vec::Vec<(alloc::string::String, alloc::string::String)>)
@@ -972,7 +972,7 @@ pub droidtop_agent_core::moved::Moved::by_new: alloc::string::String
 pub droidtop_agent_core::moved::Moved::by_old: alloc::string::String
 pub droidtop_agent_core::moved::Moved::id: alloc::string::String
 impl droidtop_agent_core::moved::Moved
-pub fn droidtop_agent_core::moved::Moved::check(&self, &windowcast_identity::PeerId) -> core::option::Option<windowcast_identity::PeerId>
+pub fn droidtop_agent_core::moved::Moved::check(&self, &onii_windowcast_rs::PeerId) -> core::option::Option<onii_windowcast_rs::PeerId>
 pub fn droidtop_agent_core::moved::Moved::new(&droidtop_agent_core::keys::DeviceKey, &droidtop_agent_core::keys::DeviceKey) -> droidtop_agent_core::moved::Moved
 impl core::clone::Clone for droidtop_agent_core::moved::Moved
 pub fn droidtop_agent_core::moved::Moved::clone(&self) -> Self
@@ -1014,7 +1014,7 @@ pub struct droidtop_agent_core::pairing::PairInvite
 pub droidtop_agent_core::pairing::PairInvite::at: core::option::Option<alloc::string::String>
 pub droidtop_agent_core::pairing::PairInvite::code: alloc::string::String
 pub droidtop_agent_core::pairing::PairInvite::name: core::option::Option<alloc::string::String>
-pub droidtop_agent_core::pairing::PairInvite::peer: core::option::Option<windowcast_identity::PeerId>
+pub droidtop_agent_core::pairing::PairInvite::peer: core::option::Option<onii_windowcast_rs::PeerId>
 impl droidtop_agent_core::pairing::PairInvite
 pub fn droidtop_agent_core::pairing::PairInvite::parse(&str) -> core::option::Option<droidtop_agent_core::pairing::PairInvite>
 pub fn droidtop_agent_core::pairing::PairInvite::to_uri(&self) -> alloc::string::String
@@ -1030,7 +1030,7 @@ pub struct droidtop_agent_core::pairing::Paired
 pub droidtop_agent_core::pairing::Paired::fingerprint: alloc::string::String
 pub droidtop_agent_core::pairing::Paired::kind: droidtop_agent_core::pairing::Kind
 pub droidtop_agent_core::pairing::Paired::name: alloc::string::String
-pub droidtop_agent_core::pairing::Paired::peer: windowcast_identity::PeerId
+pub droidtop_agent_core::pairing::Paired::peer: onii_windowcast_rs::PeerId
 impl core::clone::Clone for droidtop_agent_core::pairing::Paired
 pub fn droidtop_agent_core::pairing::Paired::clone(&self) -> Self
 impl core::fmt::Debug for droidtop_agent_core::pairing::Paired
@@ -1452,8 +1452,8 @@ pub fn droidtop_agent_core::savesync::entry_for(&str, &std::path::Path) -> droid
 pub fn droidtop_agent_core::savesync::keep_copy(impl core::iter::traits::iterator::Iterator<Item = (alloc::string::String, std::path::PathBuf)>, &std::path::Path, &str) -> droidtop_agent_core::error::Result<()>
 pub fn droidtop_agent_core::savesync::keep_received_copy(&droidtop_agent_core::saves::SaveSpec, &[(droidtop_agent_core::manifest::FileEntry, &[u8])], &std::path::Path, &str) -> droidtop_agent_core::error::Result<()>
 pub fn droidtop_agent_core::savesync::newest_ms(&droidtop_agent_core::manifest::Manifest) -> i64
-pub fn droidtop_agent_core::savesync::post_to_share(&std::path::Path, &droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &droidtop_agent_core::proto::GameRef, &droidtop_agent_core::saves::Roots, &std::path::Path) -> droidtop_agent_core::error::Result<droidtop_agent_core::savesync::Posted>
-pub fn droidtop_agent_core::savesync::post_via(&dyn droidtop_agent_core::share::Share, &droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &droidtop_agent_core::proto::GameRef, &droidtop_agent_core::saves::Roots, &std::path::Path) -> droidtop_agent_core::error::Result<droidtop_agent_core::savesync::Posted>
+pub fn droidtop_agent_core::savesync::post_to_share(&std::path::Path, &droidtop_agent_core::keys::DeviceKey, &onii_windowcast_rs::PeerId, &droidtop_agent_core::proto::GameRef, &droidtop_agent_core::saves::Roots, &std::path::Path) -> droidtop_agent_core::error::Result<droidtop_agent_core::savesync::Posted>
+pub fn droidtop_agent_core::savesync::post_via(&dyn droidtop_agent_core::share::Share, &droidtop_agent_core::keys::DeviceKey, &onii_windowcast_rs::PeerId, &droidtop_agent_core::proto::GameRef, &droidtop_agent_core::saves::Roots, &std::path::Path) -> droidtop_agent_core::error::Result<droidtop_agent_core::savesync::Posted>
 pub fn droidtop_agent_core::savesync::posted_path(&std::path::Path) -> std::path::PathBuf
 pub fn droidtop_agent_core::savesync::receive_file<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::manifest::FileEntry, &std::path::Path) -> droidtop_agent_core::error::Result<()>
 pub fn droidtop_agent_core::savesync::restore_copy(&std::path::Path, &droidtop_agent_core::saves::Roots) -> droidtop_agent_core::error::Result<usize>
@@ -1479,15 +1479,15 @@ impl core::fmt::Debug for droidtop_agent_core::server::SaveFilePolicy
 pub fn droidtop_agent_core::server::SaveFilePolicy::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::StructuralPartialEq for droidtop_agent_core::server::SaveFilePolicy
 pub trait droidtop_agent_core::server::Host: core::marker::Send + core::marker::Sync
-pub fn droidtop_agent_core::server::Host::announce(&self, &windowcast_identity::PeerId, droidtop_agent_core::proto::Announcements) -> droidtop_agent_core::error::Result<droidtop_agent_core::proto::Announcements>
-pub fn droidtop_agent_core::server::Host::app_arrived(&self, &windowcast_identity::PeerId, &droidtop_agent_core::apps::AppOffer, &std::path::Path) -> droidtop_agent_core::apps::OfferState
-pub fn droidtop_agent_core::server::Host::app_done(&self, &windowcast_identity::PeerId, &str, droidtop_agent_core::apps::Outcome)
-pub fn droidtop_agent_core::server::Host::app_offer_state(&self, &windowcast_identity::PeerId, &str) -> core::option::Option<(droidtop_agent_core::apps::OfferState, droidtop_agent_core::apps::AppOffer)>
-pub fn droidtop_agent_core::server::Host::app_offered(&self, &windowcast_identity::PeerId, droidtop_agent_core::apps::AppOffer) -> core::result::Result<droidtop_agent_core::apps::OfferState, alloc::string::String>
-pub fn droidtop_agent_core::server::Host::app_source(&self, &windowcast_identity::PeerId, &str) -> core::option::Option<(droidtop_agent_core::apps::AppOffer, std::path::PathBuf)>
-pub fn droidtop_agent_core::server::Host::app_staging(&self, &windowcast_identity::PeerId) -> core::result::Result<std::path::PathBuf, alloc::string::String>
-pub fn droidtop_agent_core::server::Host::app_withdrawn(&self, &windowcast_identity::PeerId, &str)
-pub fn droidtop_agent_core::server::Host::apps_for(&self, &windowcast_identity::PeerId) -> alloc::vec::Vec<droidtop_agent_core::apps::AppOffer>
+pub fn droidtop_agent_core::server::Host::announce(&self, &onii_windowcast_rs::PeerId, droidtop_agent_core::proto::Announcements) -> droidtop_agent_core::error::Result<droidtop_agent_core::proto::Announcements>
+pub fn droidtop_agent_core::server::Host::app_arrived(&self, &onii_windowcast_rs::PeerId, &droidtop_agent_core::apps::AppOffer, &std::path::Path) -> droidtop_agent_core::apps::OfferState
+pub fn droidtop_agent_core::server::Host::app_done(&self, &onii_windowcast_rs::PeerId, &str, droidtop_agent_core::apps::Outcome)
+pub fn droidtop_agent_core::server::Host::app_offer_state(&self, &onii_windowcast_rs::PeerId, &str) -> core::option::Option<(droidtop_agent_core::apps::OfferState, droidtop_agent_core::apps::AppOffer)>
+pub fn droidtop_agent_core::server::Host::app_offered(&self, &onii_windowcast_rs::PeerId, droidtop_agent_core::apps::AppOffer) -> core::result::Result<droidtop_agent_core::apps::OfferState, alloc::string::String>
+pub fn droidtop_agent_core::server::Host::app_source(&self, &onii_windowcast_rs::PeerId, &str) -> core::option::Option<(droidtop_agent_core::apps::AppOffer, std::path::PathBuf)>
+pub fn droidtop_agent_core::server::Host::app_staging(&self, &onii_windowcast_rs::PeerId) -> core::result::Result<std::path::PathBuf, alloc::string::String>
+pub fn droidtop_agent_core::server::Host::app_withdrawn(&self, &onii_windowcast_rs::PeerId, &str)
+pub fn droidtop_agent_core::server::Host::apps_for(&self, &onii_windowcast_rs::PeerId) -> alloc::vec::Vec<droidtop_agent_core::apps::AppOffer>
 pub fn droidtop_agent_core::server::Host::archive_dir(&self, &droidtop_agent_core::proto::GameRef) -> std::path::PathBuf
 pub fn droidtop_agent_core::server::Host::context_copy(&self, &str) -> droidtop_agent_core::error::Result<droidtop_agent_core::copy::Copy>
 pub fn droidtop_agent_core::server::Host::context_copy_put(&self, &str, u64, droidtop_agent_core::context::Records, alloc::vec::Vec<droidtop_agent_core::copy::CopyFile>) -> droidtop_agent_core::error::Result<(u64, core::option::Option<alloc::string::String>)>
@@ -1501,18 +1501,18 @@ pub fn droidtop_agent_core::server::Host::game_folder(&self, &droidtop_agent_cor
 pub fn droidtop_agent_core::server::Host::game_inbox(&self) -> core::result::Result<std::path::PathBuf, alloc::string::String>
 pub fn droidtop_agent_core::server::Host::game_inbox_for(&self, &droidtop_agent_core::proto::GameRef) -> core::result::Result<std::path::PathBuf, alloc::string::String>
 pub fn droidtop_agent_core::server::Host::game_source(&self, &droidtop_agent_core::proto::GameRef) -> core::option::Option<droidtop_agent_core::gamecopy::GameSource>
-pub fn droidtop_agent_core::server::Host::hello(&self, &windowcast_identity::PeerId, core::option::Option<&str>)
-pub fn droidtop_agent_core::server::Host::launch_game(&self, &windowcast_identity::PeerId, &droidtop_agent_core::proto::GameRef, core::option::Option<&droidtop_agent_core::proto::StreamAsk>) -> droidtop_agent_core::proto::Launch
-pub fn droidtop_agent_core::server::Host::library_pull(&self, &windowcast_identity::PeerId, u64) -> droidtop_agent_core::error::Result<(alloc::vec::Vec<droidtop_agent_core::library::Change>, u64)>
-pub fn droidtop_agent_core::server::Host::library_push(&self, &windowcast_identity::PeerId, alloc::vec::Vec<droidtop_agent_core::library::Change>) -> droidtop_agent_core::error::Result<()>
-pub fn droidtop_agent_core::server::Host::managed_save(&self, &windowcast_identity::PeerId, &droidtop_agent_core::proto::GameRef) -> core::option::Option<droidtop_agent_core::error::Result<&droidtop_agent_core::managed_save::ManagedSaveFile>>
+pub fn droidtop_agent_core::server::Host::hello(&self, &onii_windowcast_rs::PeerId, core::option::Option<&str>)
+pub fn droidtop_agent_core::server::Host::launch_game(&self, &onii_windowcast_rs::PeerId, &droidtop_agent_core::proto::GameRef, core::option::Option<&droidtop_agent_core::proto::StreamAsk>) -> droidtop_agent_core::proto::Launch
+pub fn droidtop_agent_core::server::Host::library_pull(&self, &onii_windowcast_rs::PeerId, u64) -> droidtop_agent_core::error::Result<(alloc::vec::Vec<droidtop_agent_core::library::Change>, u64)>
+pub fn droidtop_agent_core::server::Host::library_push(&self, &onii_windowcast_rs::PeerId, alloc::vec::Vec<droidtop_agent_core::library::Change>) -> droidtop_agent_core::error::Result<()>
+pub fn droidtop_agent_core::server::Host::managed_save(&self, &onii_windowcast_rs::PeerId, &droidtop_agent_core::proto::GameRef) -> core::option::Option<droidtop_agent_core::error::Result<&droidtop_agent_core::managed_save::ManagedSaveFile>>
 pub fn droidtop_agent_core::server::Host::name(&self) -> alloc::string::String
-pub fn droidtop_agent_core::server::Host::offers(&self, &windowcast_identity::PeerId) -> droidtop_agent_core::proto::Offer
+pub fn droidtop_agent_core::server::Host::offers(&self, &onii_windowcast_rs::PeerId) -> droidtop_agent_core::proto::Offer
 pub fn droidtop_agent_core::server::Host::save_file_policy(&self, &droidtop_agent_core::proto::GameRef) -> core::option::Option<droidtop_agent_core::server::SaveFilePolicy>
 pub fn droidtop_agent_core::server::Host::saves(&self, &droidtop_agent_core::proto::GameRef) -> core::option::Option<(droidtop_agent_core::saves::SaveSpec, droidtop_agent_core::saves::Roots)>
-pub fn droidtop_agent_core::server::Host::saves_synced(&self, &windowcast_identity::PeerId, &droidtop_agent_core::proto::GameRef, usize, usize, usize)
-pub fn droidtop_agent_core::server::Host::syncs_contexts(&self, &windowcast_identity::PeerId) -> bool
-pub fn droidtop_agent_core::server::Host::watch(&self, &windowcast_identity::PeerId, &droidtop_agent_core::proto::StreamAsk) -> droidtop_agent_core::proto::Watch
+pub fn droidtop_agent_core::server::Host::saves_synced(&self, &onii_windowcast_rs::PeerId, &droidtop_agent_core::proto::GameRef, usize, usize, usize)
+pub fn droidtop_agent_core::server::Host::syncs_contexts(&self, &onii_windowcast_rs::PeerId) -> bool
+pub fn droidtop_agent_core::server::Host::watch(&self, &onii_windowcast_rs::PeerId, &droidtop_agent_core::proto::StreamAsk) -> droidtop_agent_core::proto::Watch
 pub fn droidtop_agent_core::server::serve<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &dyn droidtop_agent_core::server::Host) -> droidtop_agent_core::error::Result<()>
 pub fn droidtop_agent_core::server::serve_moved<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &dyn droidtop_agent_core::server::Host, core::option::Option<droidtop_agent_core::moved::Moved>) -> droidtop_agent_core::error::Result<()>
 pub mod droidtop_agent_core::share
@@ -1643,9 +1643,9 @@ pub fn droidtop_agent_core::tunnel::Hooks::tick(&mut self, &std::net::udp::UdpSo
 impl droidtop_agent_core::tunnel::Hooks for droidtop_agent_core::tunnel::NoHooks
 pub fn droidtop_agent_core::tunnel::NoHooks::datagram(&mut self, &std::net::udp::UdpSocket, core::net::socket_addr::SocketAddr, &[u8]) -> bool
 pub fn droidtop_agent_core::tunnel::NoHooks::tick(&mut self, &std::net::udp::UdpSocket)
-pub fn droidtop_agent_core::tunnel::connect(&droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &[core::net::socket_addr::SocketAddr], core::time::Duration) -> core::io::error::Result<droidtop_agent_core::tunnel::TunnelStream>
-pub fn droidtop_agent_core::tunnel::connect_on(std::net::udp::UdpSocket, &droidtop_agent_core::keys::DeviceKey, &windowcast_identity::PeerId, &[core::net::socket_addr::SocketAddr], core::time::Duration) -> core::io::error::Result<droidtop_agent_core::tunnel::TunnelStream>
-pub fn droidtop_agent_core::tunnel::serve(&droidtop_agent_core::keys::DeviceKey, std::net::udp::UdpSocket, impl core::ops::function::Fn() -> alloc::vec::Vec<windowcast_identity::PeerId>, impl core::ops::function::Fn(windowcast_identity::PeerId, droidtop_agent_core::tunnel::TunnelStream), &core::sync::atomic::AtomicBool, &mut dyn droidtop_agent_core::tunnel::Hooks) -> core::io::error::Result<()>
+pub fn droidtop_agent_core::tunnel::connect(&droidtop_agent_core::keys::DeviceKey, &onii_windowcast_rs::PeerId, &[core::net::socket_addr::SocketAddr], core::time::Duration) -> core::io::error::Result<droidtop_agent_core::tunnel::TunnelStream>
+pub fn droidtop_agent_core::tunnel::connect_on(std::net::udp::UdpSocket, &droidtop_agent_core::keys::DeviceKey, &onii_windowcast_rs::PeerId, &[core::net::socket_addr::SocketAddr], core::time::Duration) -> core::io::error::Result<droidtop_agent_core::tunnel::TunnelStream>
+pub fn droidtop_agent_core::tunnel::serve(&droidtop_agent_core::keys::DeviceKey, std::net::udp::UdpSocket, impl core::ops::function::Fn() -> alloc::vec::Vec<onii_windowcast_rs::PeerId>, impl core::ops::function::Fn(onii_windowcast_rs::PeerId, droidtop_agent_core::tunnel::TunnelStream), &core::sync::atomic::AtomicBool, &mut dyn droidtop_agent_core::tunnel::Hooks) -> core::io::error::Result<()>
 pub enum droidtop_agent_core::Error
 pub droidtop_agent_core::Error::BadKey
 pub droidtop_agent_core::Error::Io(core::io::error::Error)

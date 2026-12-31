@@ -113,23 +113,23 @@ pub fn sync_apps::store::Kept::deserialize<__D>(__D) -> core::result::Result<Sel
 pub struct sync_apps::store::Store
 impl sync_apps::store::Store
 pub fn sync_apps::store::Store::answer(&self, &str, bool) -> core::result::Result<sync_apps::store::Kept, alloc::string::String>
-pub fn sync_apps::store::Store::finish_outgoing(&self, &windowcast_identity::PeerId, &str, droidtop_agent_core::apps::Outcome)
+pub fn sync_apps::store::Store::finish_outgoing(&self, &onii_windowcast_rs::PeerId, &str, droidtop_agent_core::apps::Outcome)
 pub fn sync_apps::store::Store::incoming(&self) -> alloc::vec::Vec<sync_apps::store::Kept>
-pub fn sync_apps::store::Store::incoming_from(&self, &windowcast_identity::PeerId, &str) -> core::option::Option<sync_apps::store::Kept>
+pub fn sync_apps::store::Store::incoming_from(&self, &onii_windowcast_rs::PeerId, &str) -> core::option::Option<sync_apps::store::Kept>
 pub fn sync_apps::store::Store::incoming_one(&self, &str) -> core::option::Option<sync_apps::store::Kept>
-pub fn sync_apps::store::Store::keep_outgoing(&self, &windowcast_identity::PeerId, &str, droidtop_agent_core::apps::AppOffer) -> core::io::error::Result<()>
+pub fn sync_apps::store::Store::keep_outgoing(&self, &onii_windowcast_rs::PeerId, &str, droidtop_agent_core::apps::AppOffer) -> core::io::error::Result<()>
 pub fn sync_apps::store::Store::new_outgoing_files(&self, &str) -> core::io::error::Result<std::path::PathBuf>
 pub fn sync_apps::store::Store::open(impl core::convert::Into<std::path::PathBuf>) -> core::io::error::Result<sync_apps::store::Store>
 pub fn sync_apps::store::Store::outgoing(&self) -> alloc::vec::Vec<sync_apps::store::Kept>
-pub fn sync_apps::store::Store::outgoing_for(&self, &windowcast_identity::PeerId) -> alloc::vec::Vec<droidtop_agent_core::apps::AppOffer>
-pub fn sync_apps::store::Store::outgoing_source(&self, &windowcast_identity::PeerId, &str) -> core::option::Option<(droidtop_agent_core::apps::AppOffer, std::path::PathBuf)>
+pub fn sync_apps::store::Store::outgoing_for(&self, &onii_windowcast_rs::PeerId) -> alloc::vec::Vec<droidtop_agent_core::apps::AppOffer>
+pub fn sync_apps::store::Store::outgoing_source(&self, &onii_windowcast_rs::PeerId, &str) -> core::option::Option<(droidtop_agent_core::apps::AppOffer, std::path::PathBuf)>
 pub fn sync_apps::store::Store::prune(&self)
 pub fn sync_apps::store::Store::root(&self) -> &std::path::Path
 pub fn sync_apps::store::Store::set_incoming(&self, &str, droidtop_agent_core::apps::OfferState)
 pub fn sync_apps::store::Store::set_outgoing(&self, &str, droidtop_agent_core::apps::OfferState)
 pub fn sync_apps::store::Store::staging(&self) -> std::path::PathBuf
-pub fn sync_apps::store::Store::take_offer(&self, &windowcast_identity::PeerId, &str, droidtop_agent_core::apps::AppOffer, bool) -> core::result::Result<droidtop_agent_core::apps::OfferState, alloc::string::String>
-pub fn sync_apps::store::Store::withdraw(&self, &windowcast_identity::PeerId, &str)
+pub fn sync_apps::store::Store::take_offer(&self, &onii_windowcast_rs::PeerId, &str, droidtop_agent_core::apps::AppOffer, bool) -> core::result::Result<droidtop_agent_core::apps::OfferState, alloc::string::String>
+pub fn sync_apps::store::Store::withdraw(&self, &onii_windowcast_rs::PeerId, &str)
 pub const sync_apps::store::KEEP_FINISHED_MS: i64
 pub const sync_apps::store::MAX_WAITING_PER_DEVICE: usize
 pub fn sync_apps::store::now_ms() -> i64

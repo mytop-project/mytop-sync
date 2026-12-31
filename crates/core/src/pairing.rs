@@ -1,6 +1,6 @@
 //! Pairing two devices (docs/DESIGN.md section 3): a computer with a
 //! handheld, or two handhelds. windowcast's pairing exchange
-//! (`windowcast_pairing::exchange`), the one windowcast's own signaling
+//! (`windowcast_pairing::exchange`, called in libonii-windowcast through [`crate::wc`]), the one windowcast's own signaling
 //! runs, over a plain TCP stream. Both sides send a hello (identity and a
 //! fresh nonce) with their SPAKE2 message, then each describes itself (its
 //! name, its kind, and its certificate's fingerprint, [`crate::cert`]) with
@@ -18,14 +18,12 @@ use std::net::{IpAddr, SocketAddr, TcpListener};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
-use windowcast_identity::Identity;
-use windowcast_pairing::exchange::{self, Proof};
-use windowcast_pairing::{finish, start_client, start_host, SessionKey};
 
 use crate::accept::{Cancel, Ended, Waiting};
 use crate::frame::{read_frame, write_frame, MAX_PLAIN_FRAME};
 use crate::keys::{DeviceKey, PeerId};
 use crate::pairing_io::CancellableIo;
+use crate::wc::{self as exchange, finish, start_client, start_host, Identity, Proof, SessionKey};
 use crate::{cert, hex, Error, Result};
 
 /// The URI scheme of the QR code the handheld shows.
@@ -117,7 +115,7 @@ fn percent_decode(text: &str) -> Option<String> {
 
 /// A new pairing code: windowcast's 6 digits.
 pub fn new_code() -> String {
-    windowcast_pairing::generate_pin()
+    crate::wc::generate_pin()
 }
 
 /// What kind of device a paired one is: a computer (droidtop-agent or a
@@ -243,7 +241,7 @@ fn described(stream: &mut impl Read, session: &SessionKey, side: u8, hellos: (&e
 /// The side that shows [`code`]; the other side connected to it. [`kind`]
 /// is what this device is.
 pub fn pair_host<S: Read + Write>(stream: &mut S, key: &DeviceKey, name: &str, kind: Kind, code: &str) -> Result<Paired> {
-    let start = start_host(code);
+    let start = start_host(code).map_err(|e| Error::Pairing(e.to_string()))?;
     let (client, spake) = their_hello(stream)?;
     let (mine, host) = hello(key, &start.outbound_message);
     send(stream, &mine)?;
@@ -323,7 +321,7 @@ pub fn accept_pairing(
 
 /// The side the person typed [`code`] on. [`kind`] is what this device is.
 pub fn pair_client<S: Read + Write>(stream: &mut S, key: &DeviceKey, name: &str, kind: Kind, code: &str) -> Result<Paired> {
-    let start = start_client(code);
+    let start = start_client(code).map_err(|e| Error::Pairing(e.to_string()))?;
     let (mine, client) = hello(key, &start.outbound_message);
     send(stream, &mine)?;
     let (host, spake) = their_hello(stream)?;

@@ -37,6 +37,11 @@ jobs:
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      # windowcast's identity and pairing are called in the shared library libonii-windowcast
+      # (mytop-project/tracker#1035): it is built first, at the commit Cargo.toml pins.
+      - name: Stage libonii-windowcast
+        shell: bash
+        run: scripts/stage-windowcast-lib.sh
       - name: Format check
         if: runner.os == 'Linux'
         run: cargo fmt --all -- --check
@@ -66,6 +71,11 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      # windowcast's identity and pairing are called in the shared library libonii-windowcast
+      # (mytop-project/tracker#1035): it is built first, at the commit Cargo.toml pins.
+      - name: Stage libonii-windowcast
+        shell: bash
+        run: scripts/stage-windowcast-lib.sh
       - name: Clippy
         run: cargo clippy --workspace --all-targets --keep-going -- -D warnings
       - name: Test
@@ -153,6 +163,8 @@ jobs:
       # droidtop-agent's stream crate links windowcast's host, which links libpam (as droidtop-agent's own CI installs).
       - name: Install libpam for the stream test
         run: sudo apt-get update && sudo apt-get install -y libpam0g-dev libwayland-dev libxkbcommon-dev libpulse-dev libpipewire-0.3-dev libclang-dev pkg-config libkrb5-dev
+      - name: Stage libonii-windowcast
+        run: lib/scripts/stage-windowcast-lib.sh
       - name: Build and test droidtop-agent against this commit
         run: lib/scripts/with-this-library.sh agent test --workspace --no-fail-fast
 
@@ -196,6 +208,8 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           workspaces: droidtop/native
+      - name: Stage libonii-windowcast
+        run: lib/scripts/stage-windowcast-lib.sh
       - name: Test droidtop's native library against this commit
         env:
           AGENT_DIR: agent
@@ -215,7 +229,9 @@ jobs:
           export AR_aarch64_linux_android="$bin/llvm-ar"
           export AR_x86_64_linux_android="$bin/llvm-ar"
           for target in aarch64-linux-android x86_64-linux-android; do
-            lib/scripts/with-this-library.sh droidtop/native build --release --target "$target"
+            # Each APK carries its own libonii_windowcast.so, built for its ABI (tracker #1035, 7.3).
+            lib_dir="$(lib/scripts/stage-windowcast-lib.sh "$target")"
+            ONII_WINDOWCAST_LIB_DIR="$lib_dir" lib/scripts/with-this-library.sh droidtop/native build --release --target "$target"
           done
           # sync-store's Android lock (flock through libc), which droidtop's library does not build: checked here.
           (cd lib && cargo check -p sync-store --target aarch64-linux-android --locked)

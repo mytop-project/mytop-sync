@@ -102,35 +102,35 @@ pub droidtop_agent_store::Store::key: droidtop_agent_core::keys::DeviceKey
 pub droidtop_agent_store::Store::previous: core::option::Option<droidtop_agent_core::keys::DeviceKey>
 pub droidtop_agent_store::Store::settings: std::sync::poison::mutex::Mutex<droidtop_agent_store::Settings>
 impl droidtop_agent_store::Store
-pub fn droidtop_agent_store::Store::add_device(&self, windowcast_identity::PeerId, &str, droidtop_agent_core::pairing::Kind) -> core::io::error::Result<()>
-pub fn droidtop_agent_store::Store::device_announced(&self, &windowcast_identity::PeerId, droidtop_agent_core::proto::Announcements) -> bool
-pub fn droidtop_agent_store::Store::device_disco(&self, &windowcast_identity::PeerId, &str)
-pub fn droidtop_agent_store::Store::device_name(&self, &windowcast_identity::PeerId) -> alloc::string::String
+pub fn droidtop_agent_store::Store::add_device(&self, onii_windowcast_rs::PeerId, &str, droidtop_agent_core::pairing::Kind) -> core::io::error::Result<()>
+pub fn droidtop_agent_store::Store::device_announced(&self, &onii_windowcast_rs::PeerId, droidtop_agent_core::proto::Announcements) -> bool
+pub fn droidtop_agent_store::Store::device_disco(&self, &onii_windowcast_rs::PeerId, &str)
+pub fn droidtop_agent_store::Store::device_name(&self, &onii_windowcast_rs::PeerId) -> alloc::string::String
 pub fn droidtop_agent_store::Store::devices_now(&self) -> alloc::vec::Vec<droidtop_agent_store::Device>
 pub fn droidtop_agent_store::Store::edit_devices<R>(&self, impl core::ops::function::FnOnce(&mut alloc::vec::Vec<droidtop_agent_store::Device>) -> (R, bool)) -> R
 pub fn droidtop_agent_store::Store::edit_library<R>(&self, impl core::ops::function::FnOnce(&mut droidtop_agent_core::library::Library) -> (R, bool)) -> R
-pub fn droidtop_agent_store::Store::is_computer(&self, &windowcast_identity::PeerId) -> bool
-pub fn droidtop_agent_store::Store::is_trusted(&self, &windowcast_identity::PeerId) -> bool
+pub fn droidtop_agent_store::Store::is_computer(&self, &onii_windowcast_rs::PeerId) -> bool
+pub fn droidtop_agent_store::Store::is_trusted(&self, &onii_windowcast_rs::PeerId) -> bool
 pub fn droidtop_agent_store::Store::library_now(&self) -> std::sync::poison::mutex::MutexGuard<'_, droidtop_agent_core::library::Library>
-pub fn droidtop_agent_store::Store::may_launch(&self, &windowcast_identity::PeerId) -> bool
+pub fn droidtop_agent_store::Store::may_launch(&self, &onii_windowcast_rs::PeerId) -> bool
 pub fn droidtop_agent_store::Store::moved(&self) -> core::option::Option<droidtop_agent_core::moved::Moved>
 pub fn droidtop_agent_store::Store::name(&self) -> alloc::string::String
 pub fn droidtop_agent_store::Store::note_launcher_marks(&self, &mut droidtop_agent_core::library::Library, droidtop_agent_core::library::Marks) -> usize
-pub fn droidtop_agent_store::Store::offers_to(&self, &windowcast_identity::PeerId) -> droidtop_agent_core::proto::Offer
-pub fn droidtop_agent_store::Store::on_current_key(&self, &windowcast_identity::PeerId)
+pub fn droidtop_agent_store::Store::offers_to(&self, &onii_windowcast_rs::PeerId) -> droidtop_agent_core::proto::Offer
+pub fn droidtop_agent_store::Store::on_current_key(&self, &onii_windowcast_rs::PeerId)
 pub fn droidtop_agent_store::Store::open() -> core::io::error::Result<droidtop_agent_store::Store>
 pub fn droidtop_agent_store::Store::open_in(droidtop_agent_store::Dirs) -> core::io::error::Result<droidtop_agent_store::Store>
-pub fn droidtop_agent_store::Store::peer_id(&self) -> windowcast_identity::PeerId
+pub fn droidtop_agent_store::Store::peer_id(&self) -> onii_windowcast_rs::PeerId
 pub fn droidtop_agent_store::Store::reload_settings(&self)
-pub fn droidtop_agent_store::Store::remove_device(&self, &windowcast_identity::PeerId) -> core::io::error::Result<()>
+pub fn droidtop_agent_store::Store::remove_device(&self, &onii_windowcast_rs::PeerId) -> core::io::error::Result<()>
 pub fn droidtop_agent_store::Store::save_settings(&self) -> core::io::error::Result<()>
-pub fn droidtop_agent_store::Store::seen(&self, &windowcast_identity::PeerId, core::option::Option<alloc::string::String>)
+pub fn droidtop_agent_store::Store::seen(&self, &onii_windowcast_rs::PeerId, core::option::Option<alloc::string::String>)
 pub fn droidtop_agent_store::Store::set_announce(&self, &str, core::option::Option<serde_json::value::Value>) -> core::result::Result<(), alloc::string::String>
 pub fn droidtop_agent_store::Store::set_link(&self, &str, core::option::Option<&str>) -> bool
 pub fn droidtop_agent_store::Store::set_mark(&self, &str, &str, serde_json::value::Value) -> bool
 pub fn droidtop_agent_store::Store::set_offer(&self, &str, core::option::Option<bool>, core::option::Option<bool>)
-pub fn droidtop_agent_store::Store::set_viewer(&self, &windowcast_identity::PeerId, &windowcast_identity::PeerId) -> core::io::error::Result<()>
-pub fn droidtop_agent_store::Store::syncs_contexts(&self, &windowcast_identity::PeerId) -> bool
+pub fn droidtop_agent_store::Store::set_viewer(&self, &onii_windowcast_rs::PeerId, &onii_windowcast_rs::PeerId) -> core::io::error::Result<()>
+pub fn droidtop_agent_store::Store::syncs_contexts(&self, &onii_windowcast_rs::PeerId) -> bool
 pub fn droidtop_agent_store::migrate(&droidtop_agent_store::Dirs, bool) -> core::io::error::Result<()>
 pub fn droidtop_agent_store::offer_for(&droidtop_agent_store::Settings, &droidtop_agent_store::Device) -> droidtop_agent_core::proto::Offer
 pub fn droidtop_agent_store::read_json<T: for<'de> serde_core::de::Deserialize<'de> + core::default::Default>(&std::path::Path) -> core::io::error::Result<T>

@@ -5,6 +5,13 @@ All notable changes to mytop-sync. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.6.0]
+
+### Changed (breaking)
+- windowcast's identity and pairing are called in the shared library libonii-windowcast through its Rust wrapper `onii-windowcast-rs` (mytop-project/tracker#1035, dynamic linking), instead of the `windowcast-identity` and `windowcast-pairing` crates compiled in. `PeerId`, which `sync-core`, `sync-store` and `sync-apps` take and return throughout, is now `onii_windowcast_rs::PeerId` (`droidtop_agent_core::keys::PeerId` names it as before), and `DeviceKey::from_identity` takes an `onii_windowcast_rs::Identity`. A program moves by taking these from `droidtop_agent_core::keys` or `onii-windowcast-rs` at windowcast 0bc11a4 or later.
+- Building or running anything that uses these crates needs libonii-windowcast 0.41: the `libonii-windowcast0.41` package on Linux, `onii_windowcast.dll` on Windows, the APK's own `libonii_windowcast.so` on Android. `scripts/stage-windowcast-lib.sh` builds it for this checkout's tests and CI.
+- windowcast is pinned at 0bc11a4 (rendezvous unchanged in behaviour); the IronRDP, sspi and winscard patches windowcast no longer carries are gone.
+
 ## [0.5.0]
 
 ### Added

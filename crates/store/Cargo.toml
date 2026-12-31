@@ -13,7 +13,7 @@ path = "src/lib.rs"
 
 [dependencies]
 droidtop-agent-core = { package = "sync-core", path = "../core" }
-windowcast-identity.workspace = true
+onii-windowcast-rs.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 dirs.workspace = true

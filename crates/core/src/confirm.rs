@@ -24,11 +24,10 @@ use hkdf::Hkdf;
 use rand_core::{OsRng, RngCore};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use windowcast_identity::Identity;
-use windowcast_pairing::exchange::{self, Proof};
 
 use crate::keys::{DeviceKey, PeerId};
 use crate::pairing::{clip, recv, send, About, Description, Kind, Paired};
+use crate::wc::{self as exchange, Identity, Proof};
 use crate::{cert, hex, Error, Result};
 
 /// This exchange's label in every commitment, code and transcript.

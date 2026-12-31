@@ -40,6 +40,7 @@ pub mod share;
 pub mod sharesaves;
 pub mod sync;
 pub mod tunnel;
+mod wc;
 
 pub use error::{Error, Result};
 

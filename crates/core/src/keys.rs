@@ -9,7 +9,7 @@
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use rand_core::OsRng;
 
-pub use windowcast_identity::PeerId;
+pub use onii_windowcast_rs::PeerId;
 
 use crate::{Error, Result};
 
@@ -29,10 +29,10 @@ impl DeviceKey {
         Ok(DeviceKey { signing: SigningKey::from_bytes(&seed) })
     }
 
-    /// The key a windowcast [`windowcast_identity::Identity`] holds, so a
+    /// The key a windowcast [`onii_windowcast_rs::Identity`] holds, so a
     /// computer that runs both keeps one identity.
-    pub fn from_identity(identity: &windowcast_identity::Identity) -> Self {
-        let pair = identity.to_keypair_bytes();
+    pub fn from_identity(identity: &onii_windowcast_rs::Identity) -> Self {
+        let pair = identity.keypair_bytes();
         DeviceKey { signing: SigningKey::from_keypair_bytes(&pair).expect("an Identity always holds a valid key pair") }
     }
 

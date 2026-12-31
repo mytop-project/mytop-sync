@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/core", "crates/store", "crates/pair", "crates/apps"]
 
 [workspace.package]
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 license = "GPL-3.0-only"
 repository = "https://github.com/mytop-project/mytop-sync"
@@ -21,23 +21,23 @@ age = { git = "https://github.com/str4d/rage", rev = "b5b68c4f4f7ea5c368bc060f6f
 # mytop-net's share client, for store and forward through a WebDAV, SFTP or S3 share (sync-core's net-remote feature,
 # mytop-project/tracker#573). Optional: a program that does not ask for it never builds it.
 net-remote = { git = "https://github.com/mytop-project/mytop-net", tag = "v0.2.6" }
-# windowcast's device identity and pairing, used as they are (docs/DESIGN.md
-# section 3). Pinned by commit; both crates are GPL-3.0-only, which is why
-# this workspace is too.
-windowcast-identity = { git = "https://github.com/mytop-project/windowcast", rev = "7359936a6083cc7f2ca6cae67aedf45ad9797026" }
-windowcast-pairing = { git = "https://github.com/mytop-project/windowcast", rev = "7359936a6083cc7f2ca6cae67aedf45ad9797026" }
+# windowcast's device identity and pairing, called in the shared library libonii-windowcast through its Rust
+# wrapper (mytop-project/tracker#1035; the owner, 2026-12-31: "I definitely wanna do dynamic linking from now on",
+# "One C interface"). The wrapper is linked statically; the library is the one installed copy (the
+# libonii-windowcast package, the DLL beside the program, or the APK's own .so). Building or testing anything here
+# needs the library staged first: scripts/stage-windowcast-lib.sh. GPL-3.0-only, which is why this workspace is too.
+onii-windowcast-rs = { git = "https://github.com/mytop-project/windowcast", rev = "0bc11a42246c8f29c1dffeeea3914e56918f5cf8" }
 # windowcast's secure-screen helper and its client API (windowcast#467):
 # service mode, docs/DESIGN.md section 19. The same windowcast as above.
-windowcast-secure-helper = { git = "https://github.com/mytop-project/windowcast", rev = "7359936a6083cc7f2ca6cae67aedf45ad9797026" }
+windowcast-secure-helper = { git = "https://github.com/mytop-project/windowcast", rev = "0bc11a42246c8f29c1dffeeea3914e56918f5cf8" }
 # Rendezvous away from the LAN (Syncthing's global discovery, STUN, hole
-# punching), shared with windowcast rather than copied. windowcast v0.37.0 and
-# one commit (7359936).
-windowcast-rendezvous = { git = "https://github.com/mytop-project/windowcast", rev = "7359936a6083cc7f2ca6cae67aedf45ad9797026" }
+# punching), shared with windowcast rather than copied. The same windowcast as above.
+windowcast-rendezvous = { git = "https://github.com/mytop-project/windowcast", rev = "0bc11a42246c8f29c1dffeeea3914e56918f5cf8" }
 # windowcast's host and its Windows window source: the agent streams the
 # window of a game it started for a handheld (docs/DESIGN.md section 22).
 # The same windowcast as above.
-windowcast-host = { git = "https://github.com/mytop-project/windowcast", rev = "7359936a6083cc7f2ca6cae67aedf45ad9797026" }
-windowcast-agent-windows = { git = "https://github.com/mytop-project/windowcast", rev = "7359936a6083cc7f2ca6cae67aedf45ad9797026" }
+windowcast-host = { git = "https://github.com/mytop-project/windowcast", rev = "0bc11a42246c8f29c1dffeeea3914e56918f5cf8" }
+windowcast-agent-windows = { git = "https://github.com/mytop-project/windowcast", rev = "0bc11a42246c8f29c1dffeeea3914e56918f5cf8" }
 ed25519-dalek = { version = "2.1", features = ["rand_core"] }
 x25519-dalek = { version = "2", features = ["static_secrets"] }
 # Userspace WireGuard (BSD-3-Clause) and a userspace TCP stack to carry the
@@ -82,13 +82,3 @@ opt-level = "s"
 lto = true
 codegen-units = 1
 strip = true
-
-# windowcast's IronRDP, sspi and winscard copies (windowcast Cargo.toml,
-# [patch.crates-io]): its Windows window source brings IronRDP, whose picky
-# pre-release pins do not resolve without them. A workspace's patches do not
-# reach a crate taken from git, so they are repeated here, from the same
-# windowcast. Drop them when windowcast does.
-[patch.crates-io]
-ironrdp-connector = { git = "https://github.com/mytop-project/windowcast", rev = "7359936a6083cc7f2ca6cae67aedf45ad9797026" }
-sspi = { git = "https://github.com/mytop-project/windowcast", rev = "7359936a6083cc7f2ca6cae67aedf45ad9797026" }
-winscard = { git = "https://github.com/mytop-project/windowcast", rev = "7359936a6083cc7f2ca6cae67aedf45ad9797026" }

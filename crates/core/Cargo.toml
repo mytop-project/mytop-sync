@@ -19,8 +19,7 @@ net-remote = ["dep:net-remote"]
 
 [dependencies]
 net-remote = { workspace = true, optional = true }
-windowcast-identity.workspace = true
-windowcast-pairing.workspace = true
+onii-windowcast-rs.workspace = true
 ed25519-dalek.workspace = true
 x25519-dalek.workspace = true
 rustls.workspace = true
