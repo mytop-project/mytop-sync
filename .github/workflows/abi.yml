@@ -57,6 +57,8 @@ jobs:
           soname=$(readelf -d target/debug/libonii_sync.so | sed -n 's/.*Library soname: \[\(.*\)\]/\1/p')
           echo "soname: $soname"
           test "$soname" = "libonii-sync.so.$abi"
+          # It finds libonii-net and libonii-windowcast in its own folder (a portable layout), as well as the system's.
+          readelf -d target/debug/libonii_sync.so | grep -F 'RUNPATH' | grep -F '$ORIGIN'
           echo "ABI=$abi" >> "$GITHUB_ENV"
       - name: It links libonii-windowcast and libonii-net, with no copy of either
         run: |
