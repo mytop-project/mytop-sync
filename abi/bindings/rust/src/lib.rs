@@ -1009,6 +1009,9 @@ pub mod share {
     #[derive(Debug)]
     pub struct Share(Handle);
 
+    /// What [`Share::collect`] found: the letters opened, and the files left unopened with why.
+    pub type Collected = (Vec<Letter>, Vec<(String, String)>);
+
     /// A letter from a paired device; remove it with [`Share::remove`] once applied.
     #[derive(Debug, Clone)]
     pub struct Letter {
@@ -1044,7 +1047,7 @@ pub mod share {
         }
 
         /// This device's letters from devices it trusts, oldest first, and the files it could not open with why.
-        pub fn collect(&self, store: &Store) -> Result<(Vec<Letter>, Vec<(String, String)>)> {
+        pub fn collect(&self, store: &Store) -> Result<Collected> {
             #[derive(Deserialize)]
             struct L {
                 from: String,

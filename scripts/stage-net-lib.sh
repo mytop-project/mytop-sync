@@ -49,7 +49,7 @@ MINGW* | MSYS* | CYGWIN*)
     (cd "$src" && cargo build -p onii-net --lib >&2)
     out="$src/target/onii-lib"
     mkdir -p "$out"
-    version=$(sed -n '/^\[workspace.package\]/,/^\[/{s/^version *= *"\(.*\)"/\1/p}' "$src/Cargo.toml" | head -n1)
+    version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' "$src/Cargo.toml" | head -n1)
     case $version in 0.*) abi=0.$(echo "$version" | cut -d. -f2) ;; *) abi=${version%%.*} ;; esac
     case "$(uname -s)" in
     Darwin)

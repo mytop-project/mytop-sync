@@ -1,0 +1,51 @@
+pub mod droidtop_agent_relay
+pub enum droidtop_agent_relay::Frame
+pub droidtop_agent_relay::Frame::Allow(alloc::vec::Vec<onii_windowcast_rs::PeerId>)
+pub droidtop_agent_relay::Frame::Challenge([u8; 32])
+pub droidtop_agent_relay::Frame::Hello
+pub droidtop_agent_relay::Frame::Hello::key: onii_windowcast_rs::PeerId
+pub droidtop_agent_relay::Frame::Hello::signature: [u8; 64]
+pub droidtop_agent_relay::Frame::Recv
+pub droidtop_agent_relay::Frame::Recv::flow: u32
+pub droidtop_agent_relay::Frame::Recv::from: onii_windowcast_rs::PeerId
+pub droidtop_agent_relay::Frame::Recv::packet: alloc::vec::Vec<u8>
+pub droidtop_agent_relay::Frame::Send
+pub droidtop_agent_relay::Frame::Send::flow: u32
+pub droidtop_agent_relay::Frame::Send::packet: alloc::vec::Vec<u8>
+pub droidtop_agent_relay::Frame::Send::to: onii_windowcast_rs::PeerId
+impl droidtop_agent_relay::Frame
+pub fn droidtop_agent_relay::Frame::encode(&self) -> alloc::vec::Vec<u8>
+pub fn droidtop_agent_relay::Frame::read_from(&mut impl alloc::io::read::Read) -> core::io::error::Result<droidtop_agent_relay::Frame>
+pub fn droidtop_agent_relay::Frame::write_to(&self, &mut impl core::io::write::Write) -> core::io::error::Result<()>
+impl core::clone::Clone for droidtop_agent_relay::Frame
+pub fn droidtop_agent_relay::Frame::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_relay::Frame
+impl core::cmp::PartialEq for droidtop_agent_relay::Frame
+pub fn droidtop_agent_relay::Frame::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_relay::Frame
+pub fn droidtop_agent_relay::Frame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_relay::Frame
+pub struct droidtop_agent_relay::Bridge
+impl droidtop_agent_relay::Bridge
+pub fn droidtop_agent_relay::Bridge::connect(impl std::net::socket_addr::ToSocketAddrs, &droidtop_agent_core::keys::DeviceKey, alloc::vec::Vec<onii_windowcast_rs::PeerId>, core::option::Option<core::net::socket_addr::SocketAddr>, core::time::Duration) -> core::io::error::Result<droidtop_agent_relay::Bridge>
+pub fn droidtop_agent_relay::Bridge::dial(&self, &onii_windowcast_rs::PeerId) -> core::io::error::Result<core::net::socket_addr::SocketAddr>
+pub fn droidtop_agent_relay::Bridge::is_alive(&self) -> bool
+pub fn droidtop_agent_relay::Bridge::set_allowed(&self, alloc::vec::Vec<onii_windowcast_rs::PeerId>) -> core::io::error::Result<()>
+impl core::ops::drop::Drop for droidtop_agent_relay::Bridge
+pub fn droidtop_agent_relay::Bridge::drop(&mut self)
+pub struct droidtop_agent_relay::Relay
+impl droidtop_agent_relay::Relay
+pub fn droidtop_agent_relay::Relay::handle(&self, std::net::tcp::TcpStream) -> core::io::error::Result<()>
+pub fn droidtop_agent_relay::Relay::is_connected(&self, &onii_windowcast_rs::PeerId) -> bool
+pub fn droidtop_agent_relay::Relay::new() -> droidtop_agent_relay::Relay
+pub fn droidtop_agent_relay::Relay::with_tap(impl core::ops::function::Fn(&onii_windowcast_rs::PeerId, &onii_windowcast_rs::PeerId, &[u8]) + core::marker::Send + core::marker::Sync + 'static) -> droidtop_agent_relay::Relay
+impl core::clone::Clone for droidtop_agent_relay::Relay
+pub fn droidtop_agent_relay::Relay::clone(&self) -> Self
+impl core::default::Default for droidtop_agent_relay::Relay
+pub fn droidtop_agent_relay::Relay::default() -> Self
+pub const droidtop_agent_relay::HELLO_CONTEXT: &[u8]
+pub const droidtop_agent_relay::MAX_ALLOWED: usize
+pub const droidtop_agent_relay::MAX_PACKET: usize
+pub const droidtop_agent_relay::RELAY_PORT: u16
+pub fn droidtop_agent_relay::hello_message(&[u8; 32]) -> alloc::vec::Vec<u8>
+pub fn droidtop_agent_relay::serve(&droidtop_agent_relay::Relay, std::net::tcp::TcpListener, &core::sync::atomic::AtomicBool) -> core::io::error::Result<()>

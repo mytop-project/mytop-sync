@@ -372,11 +372,7 @@ fn carry_stream(
             let current = *known;
             match current {
                 None if buf[..n] == token[..] => *known = Some(from),
-                Some(at) if at == from => {
-                    if n <= Datagrams::MAX && dg_out.send(buf[..n].to_vec()).is_err() {
-                        break;
-                    }
-                }
+                Some(at) if at == from && n <= Datagrams::MAX && dg_out.send(buf[..n].to_vec()).is_err() => break,
                 _ => {}
             }
         }
