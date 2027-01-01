@@ -3,15 +3,18 @@
 # ABI (libonii-sync0.6), so a breaking release installs beside the old one until nothing needs it. It links
 # libonii-windowcast, so the package depends on libonii-windowcast<ABI>; with the windowcast source at the commit
 # Cargo.toml pins and that library built from it, this also packs libonii-windowcast<ABI> from windowcast's own
-# package description, as release 0, which any package windowcast publishes of the same version replaces.
+# package description, as release 0, which any package windowcast publishes of the same version replaces. It links
+# libonii-net too (its share methods, #1041 slice B), and libonii-net<ABI> is packed the same way from mytop-net's own
+# package description at the commit Cargo.toml pins.
 #
-#   sh packaging/linux/build.sh <x86_64|aarch64> <built libonii_sync.so> <windowcast source> <built libonii_windowcast.so> <output folder>
+#   sh packaging/linux/build.sh <x86_64|aarch64> <built libonii_sync.so> <windowcast source> <built libonii_windowcast.so> \
+#       <output folder> <mytop-net source> <built libonii_net.so>
 #
 # Needs curl, sha256sum, readelf and tar. nfpm is fetched at the version and hash below.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-ARCH=$1 LIB=$2 WC_SRC=$3 WC_LIB=$4 OUT=$5
+ARCH=$1 LIB=$2 WC_SRC=$3 WC_LIB=$4 OUT=$5 NET_SRC=$6 NET_LIB=$7
 # libonii-sync's own package release, read before pack() sets PKG_RELEASE for the libonii-windowcast package.
 SYNC_RELEASE=${PKG_RELEASE:-1}
 die() { echo "build.sh: $*" >&2; exit 1; }
@@ -26,6 +29,8 @@ esac
 [ -f "$LIB" ] || die "$LIB is missing"
 [ -f "$WC_LIB" ] || die "$WC_LIB is missing"
 [ -f "$WC_SRC/packaging/linux/nfpm-libonii-windowcast.yaml" ] || die "$WC_SRC has no packaging/linux/nfpm-libonii-windowcast.yaml"
+[ -f "$NET_LIB" ] || die "$NET_LIB is missing"
+[ -f "$NET_SRC/packaging/linux/nfpm-libonii-net.yaml" ] || die "$NET_SRC has no packaging/linux/nfpm-libonii-net.yaml"
 
 abi_of() { case $1 in 0.*) echo "0.$(echo "$1" | cut -d. -f2)" ;; *) echo "${1%%.*}" ;; esac; }
 version_of() { sed -n '/^\[workspace.package\]/,/^\[/{s/^version *= *"\(.*\)"/\1/p}' "$1" | head -n1; }
@@ -58,10 +63,10 @@ pack() {
     install -m 644 "$header" "$STAGE/include/"
     install -m 644 "$licence" "$STAGE/LICENSE"
     LIB_GLIBC_MIN=$(glibc_of "$STAGE/lib/lib$name.so.$ABI")
-    export NFPM_ARCH PKG_VERSION PKG_RELEASE STAGE PKGFILES ABI DEB_MULTIARCH LIB_GLIBC_MIN WC_ABI WC_VERSION
+    export NFPM_ARCH PKG_VERSION PKG_RELEASE STAGE PKGFILES ABI DEB_MULTIARCH LIB_GLIBC_MIN WC_ABI WC_VERSION NET_ABI NET_VERSION
     # nfpm does not expand its environment in file paths, so fill the config in.
     cp "$config" "$WORK/nfpm-$name.yaml"
-    for v in NFPM_ARCH PKG_VERSION PKG_RELEASE STAGE PKGFILES ABI DEB_MULTIARCH LIB_GLIBC_MIN WC_ABI WC_VERSION; do
+    for v in NFPM_ARCH PKG_VERSION PKG_RELEASE STAGE PKGFILES ABI DEB_MULTIARCH LIB_GLIBC_MIN WC_ABI WC_VERSION NET_ABI NET_VERSION; do
         sed -i "s|\${$v}|$(printenv "$v")|g" "$WORK/nfpm-$name.yaml"
     done
     # shellcheck disable=SC2016
@@ -73,6 +78,9 @@ pack() {
 
 WC_VERSION=$(version_of "$WC_SRC/Cargo.toml")
 WC_ABI=$(abi_of "$WC_VERSION")
+NET_VERSION=$(version_of "$NET_SRC/Cargo.toml")
+NET_ABI=$(abi_of "$NET_VERSION")
+pack onii-net "$NET_SRC/packaging/linux/nfpm-libonii-net.yaml" "$NET_LIB" "$NET_SRC/abi/onii-net.h" "$NET_SRC/LICENSE" "$NET_VERSION" 0
 pack onii-windowcast "$WC_SRC/packaging/linux/nfpm-libonii-windowcast.yaml" "$WC_LIB" "$WC_SRC/abi/onii-windowcast.h" "$WC_SRC/LICENSE" "$WC_VERSION" 0
 pack onii-sync "$here/nfpm-libonii-sync.yaml" "$LIB" "$root/abi/onii-sync.h" "$root/LICENSE" "$(version_of "$root/Cargo.toml")" "$SYNC_RELEASE"
 ls -l "$OUT"

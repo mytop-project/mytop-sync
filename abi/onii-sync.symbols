@@ -1,6 +1,7 @@
 onii_sync_buf_free
 onii_sync_buf_set
 onii_sync_call
+onii_sync_call_events
 onii_sync_has_method
 onii_sync_host_new
 onii_sync_release

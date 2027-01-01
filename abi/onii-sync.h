@@ -36,6 +36,11 @@ typedef struct {
   uintptr_t cap;
 } OniiSyncBuf;
 
+// An event from a call in progress (#1041, slice B): `event` names it (`progress`, or one of `server.start`'s),
+// `json` is its details, `len` bytes. Events of one call never overlap: most come on the calling thread; those of
+// `server.start` come from the threads of the server it runs. Only valid while the call runs.
+typedef void (*OniiSyncEventFn)(void *ctx, const char *event, const uint8_t *json, uintptr_t len);
+
 // A program's answer to one question the library asks while it serves a connection (`host.saves`,
 // `host.library_pull`, ...; every one is listed in onii-sync.methods). `params` is JSON, `len` bytes. Write the
 // answer's JSON into `reply` with [`onii_sync_buf_set`] and return [`ONII_SYNC_OK`]; return
@@ -81,6 +86,19 @@ int32_t onii_sync_call(const char *method,
                        const uint8_t *params,
                        uintptr_t len,
                        OniiSyncBuf *out);
+
+// Like [`onii_sync_call`], with `events` called for each event the call reports while it runs (see
+// [`OniiSyncEventFn`]); `ctx` is passed back to it. A null `events` reports nothing.
+//
+// # Safety
+// As [`onii_sync_call`]; `events` is safe to call with `ctx` from the threads named in [`OniiSyncEventFn`] until
+// this call returns.
+int32_t onii_sync_call_events(const char *method,
+                              const uint8_t *params,
+                              uintptr_t len,
+                              OniiSyncEventFn events,
+                              void *ctx,
+                              OniiSyncBuf *out);
 
 // Lets go of a handle. The object goes once nothing in progress still uses it. Unknown handles and 0 are ignored.
 void onii_sync_release(uint64_t handle);

@@ -69,3 +69,35 @@ fn a_library_and_its_title_keys() {
     assert!(library.changes_since(0).unwrap().0.is_empty());
     assert!(!title_key("Half-Life 2").unwrap().is_empty());
 }
+
+#[test]
+fn share_keys_and_letters_through_the_wrapper() {
+    use onii_sync_rs::share::{is_locked, pack, unpack, Keyring, Share};
+    use onii_sync_rs::types::mailbox::Envelope;
+
+    let ring = Keyring::new().unwrap();
+    let public = ring.generate().unwrap();
+    assert_eq!(ring.public_keys().unwrap(), vec![public]);
+    let locked = ring.lock(b"a save file").unwrap();
+    assert!(is_locked(&locked).unwrap());
+    assert_eq!(ring.open(&locked).unwrap(), b"a save file");
+
+    let computer = Store::open_in(&dirs("share-computer")).unwrap();
+    let handheld = Store::open_in(&dirs("share-handheld")).unwrap();
+    let (computer_id, _) = computer.identity().unwrap();
+    let (handheld_id, _) = handheld.identity().unwrap();
+    computer.add_device(&handheld_id, "the handheld", Kind::Handheld).unwrap();
+    handheld.add_device(&computer_id, "the computer", Kind::Computer).unwrap();
+    let root = std::env::temp_dir().join(format!("onii-sync-rs-test-{}-share", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    let share = Share::folder(&root).unwrap();
+    let payload = pack(&Envelope::Library { changes: Vec::new() }, &[]).unwrap();
+    share.post(&handheld, &computer_id, &payload).unwrap();
+    let (letters, unopened) = share.collect(&computer).unwrap();
+    assert!(unopened.is_empty());
+    assert_eq!(letters.len(), 1);
+    assert_eq!(letters[0].from, handheld_id);
+    assert!(matches!(unpack(&letters[0].payload).unwrap().0, Envelope::Library { .. }));
+    share.remove(&letters[0].path).unwrap();
+}

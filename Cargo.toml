@@ -1,9 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/store", "crates/pair", "crates/apps", "crates/types", "abi"]
+members = ["crates/core", "crates/store", "crates/pair", "crates/apps", "crates/types", "crates/relay", "abi"]
 
 [workspace.package]
-version = "0.6.1"
+version = "0.6.2"
 edition = "2021"
 license = "GPL-3.0-only"
 repository = "https://github.com/mytop-project/mytop-sync"
@@ -21,6 +21,11 @@ age = { git = "https://github.com/str4d/rage", rev = "b5b68c4f4f7ea5c368bc060f6f
 # mytop-net's share client, for store and forward through a WebDAV, SFTP or S3 share (sync-core's net-remote feature,
 # mytop-project/tracker#573). Optional: a program that does not ask for it never builds it.
 net-remote = { git = "https://github.com/mytop-project/mytop-net", tag = "v0.2.6" }
+# The same shares through the shared library libonii-net (mytop-project/tracker#1035, 7.2), for libonii-sync's share
+# methods (#1041, slice B, S8): its safe wrapper is linked statically, the library is the one installed copy, so the two
+# libraries carry no copy of each other. mytop-net 0.2.8 (v0.2.8-unstable). Building or testing libonii-sync needs
+# the library staged first: scripts/stage-net-lib.sh.
+onii-net-rs = { git = "https://github.com/mytop-project/mytop-net", rev = "02b9fba55be208e49d901aa7065fb1880a485aa6" }
 # windowcast's device identity and pairing, called in the shared library libonii-windowcast through its Rust
 # wrapper (mytop-project/tracker#1035; the owner, 2026-12-31: "I definitely wanna do dynamic linking from now on",
 # "One C interface"). The wrapper is linked statically; the library is the one installed copy (the
@@ -56,6 +61,8 @@ sha2 = "0.10"
 hkdf = "0.12"
 rand_core = { version = "0.6", features = ["getrandom"] }
 serde = { version = "1", features = ["derive"] }
+# Bytes in libonii-sync's JSON (mailbox letters, locked files).
+base64 = "0.22"
 serde_json = "1"
 thiserror = "1"
 # The computer's side, shared by its crates (docs/DESIGN.md section 13).

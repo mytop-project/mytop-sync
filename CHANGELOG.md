@@ -5,6 +5,22 @@ All notable changes to mytop-sync. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.6.2]
+
+### Added
+- **libonii-sync, slice B** (design in mytop-project/tracker#1041, comment of 2027-01-01): 72 more methods and one more C function, `onii_sync_call_events`, through which a call reports events while it runs.
+  - Game copies on a session, with `progress` events: `session.game_describe`, `session.game_pull`, `session.game_push`, and `game.describe`. A cancel handle stops a copy; the partial files stay, so the next copy resumes.
+  - Apps: the protocol on a session (`session.app_*`), the offers a device keeps (`apps.*`), an app's data archive, reading an APK, and ATL on Linux (`atl.*`).
+  - Shares through libonii-net: `share.open` (a folder, or a WebDAV, SFTP, S3 or SMB share), store and forward (`mailbox.*`), save sets on a share (`share_saves.*`), and the person's share keys (`keyring.*`, `locked.is_locked`). The library calls libonii-net and carries no copy of it; its package now depends on `libonii-net0.2`.
+  - Managed saves (`managed.*`, Unix), named by a host's answer to the new question `host.managed_save`.
+  - Pairing by comparing codes: `pair.offer`, `pair.accept`, `pair.computers`, `pair.pick`, `pair.finish`, `pair.cancel`.
+  - `server.start`: the library serves paired devices itself, as Droidtop Agent's `serve.rs` did (the LAN listener, discovery answers, direct WireGuard, rendezvous, the relay), until its cancel handle fires; streams a tunnel carries are handed to the program on a loopback port.
+- `sync-relay` (`crates/relay`): the relay's protocol and the bridge that keeps a computer on its relay, moved here from Droidtop Agent so the library and the relay program share one copy.
+- `onii-sync-types`: `gamecopy::Copied`, `apps::Kept`, `discovery::Offer`, `mailbox::Envelope`, `sharesaves::{StoredFile, StoredSet}`.
+- `onii-sync-rs`: typed calls for all of the above (`call_events`, the session's copies and app exchanges, `Apps`, `share`, `compare`, `serve_forever`).
+
+Nothing existing changed: slice A's methods, and the Rust crates, behave as in 0.6.1. `sync.methods` also lists each host question with the version it arrived in (`callbacks`).
+
 ## [0.6.1]
 
 ### Added

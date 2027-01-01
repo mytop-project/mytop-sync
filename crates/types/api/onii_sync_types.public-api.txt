@@ -9,6 +9,7 @@ pub use onii_sync_types::apps::AppOffer
 pub use onii_sync_types::apps::BASE_APK
 pub use onii_sync_types::apps::DATA_TAR
 pub use onii_sync_types::apps::FEATURE
+pub use onii_sync_types::apps::Kept
 pub use onii_sync_types::apps::OFFER_LIFETIME_MS
 pub use onii_sync_types::apps::OfferState
 pub use onii_sync_types::apps::Outcome
@@ -30,7 +31,10 @@ pub mod onii_sync_types::copy
 pub use onii_sync_types::copy::Copy
 pub use onii_sync_types::copy::CopyFile
 pub use onii_sync_types::copy::STALE
+pub mod onii_sync_types::discovery
+pub use onii_sync_types::discovery::Offer
 pub mod onii_sync_types::gamecopy
+pub use onii_sync_types::gamecopy::Copied
 pub use onii_sync_types::gamecopy::GameFile
 pub use onii_sync_types::gamecopy::GameFolder
 pub mod onii_sync_types::keys
@@ -49,6 +53,8 @@ pub use onii_sync_types::library::Marks
 pub use onii_sync_types::library::ScannedGame
 pub use onii_sync_types::library::VERSION_HISTORY
 pub use onii_sync_types::library::VersionSeen
+pub mod onii_sync_types::mailbox
+pub use onii_sync_types::mailbox::Envelope
 pub mod onii_sync_types::manifest
 pub use onii_sync_types::manifest::FileEntry
 pub use onii_sync_types::manifest::Manifest
@@ -79,6 +85,9 @@ pub mod onii_sync_types::savesync
 pub use onii_sync_types::savesync::Outcome
 pub use onii_sync_types::savesync::SaveSet
 pub use onii_sync_types::savesync::Side
+pub mod onii_sync_types::sharesaves
+pub use onii_sync_types::sharesaves::StoredFile
+pub use onii_sync_types::sharesaves::StoredSet
 pub mod onii_sync_types::store
 pub use onii_sync_types::store::Approval
 pub use onii_sync_types::store::Device

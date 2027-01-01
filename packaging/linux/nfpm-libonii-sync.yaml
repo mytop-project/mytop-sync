@@ -16,8 +16,9 @@ license: GPL-3.0-only
 description: |-
   Onii Rainbow sync library (pairing, sessions, library and saves)
   Device pairing, the session channel between paired devices, the game
-  library's change log and save sync, as one shared library the Onii Rainbow
-  programs share, with a C interface (onii-sync.h).
+  library's change log, save sync, game and app copies, store and forward
+  through shares, and serving paired devices, as one shared library the Onii
+  Rainbow programs share, with a C interface (onii-sync.h).
 provides:
   - libonii-sync.so.${ABI}
 contents:
@@ -48,7 +49,9 @@ overrides:
       - libc6 (>= ${LIB_GLIBC_MIN})
       - libgcc-s1
       - libonii-windowcast${WC_ABI} (>= ${WC_VERSION})
+      - libonii-net${NET_ABI} (>= ${NET_VERSION})
   rpm:
     depends:
       - glibc >= ${LIB_GLIBC_MIN}
       - libonii-windowcast${WC_ABI} >= ${WC_VERSION}
+      - libonii-net${NET_ABI} >= ${NET_VERSION}

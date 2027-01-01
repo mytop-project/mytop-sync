@@ -14,6 +14,7 @@
 //!   [`onii_sync_buf_free`].
 //! - JSON is the serde form of the types in `onii-sync-types`. A device is named by its id, 64 hex digits.
 //! - Calls block, as mytop-sync always has; any thread may call. Long calls take a `cancel` handle.
+//! - Calls that report progress, and `server.start`, send events through [`onii_sync_call_events`].
 //! - A panic inside the library is caught and reported as [`ONII_SYNC_ERR_INTERNAL`].
 //! - Within one soname, methods and optional fields only grow (S7): [`onii_sync_has_method`] tells a program
 //!   whether this library answers one.
@@ -26,8 +27,14 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use serde_json::{json, Value};
 
+mod apps;
+mod cancel;
+mod copies;
 mod host;
 mod methods;
+mod pairing;
+mod server;
+mod shares;
 mod stream;
 
 pub(crate) use host::CHost;
@@ -65,6 +72,11 @@ pub struct OniiSyncBuf {
 /// Called on the thread that serves the connection.
 pub type OniiSyncHostFn =
     Option<unsafe extern "C" fn(ctx: *mut c_void, method: *const c_char, params: *const u8, len: usize, reply: *mut OniiSyncBuf) -> i32>;
+
+/// An event from a call in progress (#1041, slice B): `event` names it (`progress`, or one of `server.start`'s),
+/// `json` is its details, `len` bytes. Events of one call never overlap: most come on the calling thread; those of
+/// `server.start` come from the threads of the server it runs. Only valid while the call runs.
+pub type OniiSyncEventFn = Option<unsafe extern "C" fn(ctx: *mut c_void, event: *const c_char, json: *const u8, len: usize)>;
 
 /// Fills up to `cap` bytes from the program's stream. Returns how many, 0 at its end, or a negative number when it
 /// failed.
@@ -116,7 +128,39 @@ pub unsafe extern "C" fn onii_sync_call(method: *const c_char, params: *const u8
     code
 }
 
+/// Like [`onii_sync_call`], with `events` called for each event the call reports while it runs (see
+/// [`OniiSyncEventFn`]); `ctx` is passed back to it. A null `events` reports nothing.
+///
+/// # Safety
+/// As [`onii_sync_call`]; `events` is safe to call with `ctx` from the threads named in [`OniiSyncEventFn`] until
+/// this call returns.
+#[no_mangle]
+pub unsafe extern "C" fn onii_sync_call_events(
+    method: *const c_char,
+    params: *const u8,
+    len: usize,
+    events: OniiSyncEventFn,
+    ctx: *mut c_void,
+    out: *mut OniiSyncBuf,
+) -> i32 {
+    if out.is_null() {
+        return ONII_SYNC_ERR_ARGUMENT;
+    }
+    let events = Events::new(events, ctx);
+    let (code, value) = match catch_unwind(AssertUnwindSafe(|| call_with(method, params, len, &events))) {
+        Ok(Ok(v)) => (ONII_SYNC_OK, v),
+        Ok(Err(e)) => (e.code, e.to_json()),
+        Err(_) => (ONII_SYNC_ERR_INTERNAL, json!({ "kind": "internal", "message": "the sync library failed inside this call" })),
+    };
+    out.write(buf_from(serde_json::to_vec(&value).unwrap_or_default()));
+    code
+}
+
 unsafe fn call(method: *const c_char, params: *const u8, len: usize) -> Result<Value, CallError> {
+    call_with(method, params, len, &Events::none())
+}
+
+unsafe fn call_with(method: *const c_char, params: *const u8, len: usize, events: &Events) -> Result<Value, CallError> {
     let method = text(method).ok_or_else(|| CallError::argument("the method name is missing or not UTF-8"))?;
     let params: Value = if params.is_null() || len == 0 {
         json!({})
@@ -124,7 +168,44 @@ unsafe fn call(method: *const c_char, params: *const u8, len: usize) -> Result<V
         serde_json::from_slice(std::slice::from_raw_parts(params, len))
             .map_err(|e| CallError::argument(format!("the parameters are not JSON ({e})")))?
     };
-    methods::dispatch(method, &params)
+    methods::dispatch(method, &params, events)
+}
+
+/// Where a call's events go: the program's callback, or nowhere. Sending is serialized, so events never overlap.
+#[derive(Clone)]
+pub(crate) struct Events {
+    to: OniiSyncEventFn,
+    ctx: *mut c_void,
+    one_at_a_time: Arc<Mutex<()>>,
+}
+
+// onii_sync_call_events' contract: the callback is safe to call with `ctx` from the call's threads while it runs,
+// and the lock keeps two of them from calling it at once.
+unsafe impl Send for Events {}
+unsafe impl Sync for Events {}
+
+impl Events {
+    pub(crate) fn none() -> Events {
+        Events::new(None, std::ptr::null_mut())
+    }
+
+    fn new(to: OniiSyncEventFn, ctx: *mut c_void) -> Events {
+        Events { to, ctx, one_at_a_time: Arc::new(Mutex::new(())) }
+    }
+
+    /// Sends `event` with `details`.
+    pub(crate) fn send(&self, event: &str, details: Value) {
+        let Some(to) = self.to else { return };
+        let Ok(name) = std::ffi::CString::new(event) else { return };
+        let bytes = serde_json::to_vec(&details).unwrap_or_default();
+        let _one = self.one_at_a_time.lock().unwrap_or_else(|p| p.into_inner());
+        unsafe { to(self.ctx, name.as_ptr(), bytes.as_ptr(), bytes.len()) };
+    }
+
+    /// `progress` with how far a copy has come.
+    pub(crate) fn progress(&self, done: u64, total: u64) {
+        self.send("progress", json!({ "done": done, "total": total }));
+    }
 }
 
 /// Lets go of a handle. The object goes once nothing in progress still uses it. Unknown handles and 0 are ignored.
@@ -290,7 +371,7 @@ impl From<std::io::Error> for CallError {
 pub(crate) enum Object {
     Store(Arc<droidtop_agent_store::Store>),
     Library(Arc<Mutex<methods::LibraryObj>>),
-    Cancel(Arc<droidtop_agent_core::accept::Cancel>),
+    Cancel(Arc<cancel::Canceller>),
     Host(Arc<CHost>),
     /// Taken by the first `serve` or `session.open_stream` that uses it.
     Stream(Arc<Mutex<Option<CStream>>>),
@@ -298,6 +379,14 @@ pub(crate) enum Object {
     Copy(Arc<droidtop_agent_core::copy::CopyStore>),
     /// Taken by `pair.wait`.
     Showing(Arc<Mutex<Option<droidtop_agent_pair::Showing>>>),
+    /// Taken by `pair.accept`.
+    Offering(Arc<Mutex<Option<droidtop_agent_pair::Offering>>>),
+    Comparison(Arc<pairing::ComparisonObj>),
+    Apps(Arc<sync_apps::store::Store>),
+    Share(Arc<shares::ShareObj>),
+    Keyring(Arc<Mutex<droidtop_agent_core::locked::Keyring>>),
+    #[cfg(unix)]
+    Managed(Arc<droidtop_agent_core::managed_save::ManagedSaveFile>),
 }
 
 impl Object {
@@ -311,6 +400,13 @@ impl Object {
             Object::Session(_) => "session",
             Object::Copy(_) => "copy",
             Object::Showing(_) => "showing",
+            Object::Offering(_) => "offering",
+            Object::Comparison(_) => "comparison",
+            Object::Apps(_) => "apps",
+            Object::Share(_) => "share",
+            Object::Keyring(_) => "keyring",
+            #[cfg(unix)]
+            Object::Managed(_) => "managed",
         }
     }
 
@@ -324,6 +420,13 @@ impl Object {
             Object::Session(a) => Object::Session(a.clone()),
             Object::Copy(a) => Object::Copy(a.clone()),
             Object::Showing(a) => Object::Showing(a.clone()),
+            Object::Offering(a) => Object::Offering(a.clone()),
+            Object::Comparison(a) => Object::Comparison(a.clone()),
+            Object::Apps(a) => Object::Apps(a.clone()),
+            Object::Share(a) => Object::Share(a.clone()),
+            Object::Keyring(a) => Object::Keyring(a.clone()),
+            #[cfg(unix)]
+            Object::Managed(a) => Object::Managed(a.clone()),
         }
     }
 }

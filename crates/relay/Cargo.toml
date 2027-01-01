@@ -1,0 +1,20 @@
+[package]
+name = "sync-relay"
+description = "A DERP-style relay that forwards WireGuard ciphertext between two paired keys, and the bridge that carries a tunnel through it"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# Moved here from droidtop-agent's crates/relay (mytop-project/tracker#1041, slice B): libonii-sync's server keeps a
+# paired computer on its relay, and the relay's protocol is shared code. Droidtop Agent's relay program uses this
+# crate once it moves onto the library; until then it keeps its own copy, which this one must not diverge from.
+[lib]
+name = "droidtop_agent_relay"
+path = "src/lib.rs"
+
+[dependencies]
+droidtop-agent-core = { package = "sync-core", path = "../core" }
+ed25519-dalek.workspace = true
+rand_core.workspace = true

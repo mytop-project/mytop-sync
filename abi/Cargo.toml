@@ -19,5 +19,10 @@ crate-type = ["cdylib", "rlib"]
 sync-core = { path = "../crates/core" }
 sync-store = { path = "../crates/store" }
 sync-pair = { path = "../crates/pair" }
+sync-apps = { path = "../crates/apps" }
+droidtop-agent-relay = { package = "sync-relay", path = "../crates/relay" }
+onii-net-rs.workspace = true
+age.workspace = true
+base64.workspace = true
 serde.workspace = true
 serde_json.workspace = true

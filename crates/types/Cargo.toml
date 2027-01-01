@@ -20,3 +20,4 @@ path = "src/lib.rs"
 [dependencies]
 sync-core = { path = "../core" }
 sync-store = { path = "../store" }
+sync-apps = { path = "../apps" }

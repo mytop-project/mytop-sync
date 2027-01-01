@@ -24,41 +24,42 @@ use crate::{onii_sync_buf_free, OniiSyncBuf, OniiSyncDropFn, ONII_SYNC_OK, ONII_
 type AnswerFn =
     unsafe extern "C" fn(ctx: *mut c_void, method: *const std::ffi::c_char, params: *const u8, len: usize, reply: *mut OniiSyncBuf) -> i32;
 
-/// Every question the library may ask a host, in onii-sync.methods as `callback`.
-pub(crate) const HOST_CALLS: &[&str] = &[
-    "host.name",
-    "host.endpoints",
-    "host.disco_id",
-    "host.hello",
-    "host.extra_features",
-    "host.offers",
-    "host.syncs_contexts",
-    "host.saves",
-    "host.save_file_policy",
-    "host.archive_dir",
-    "host.game_folder",
-    "host.game_source",
-    "host.game_inbox",
-    "host.game_inbox_for",
-    "host.game_arrived",
-    "host.saves_synced",
-    "host.announce",
-    "host.launch_game",
-    "host.watch",
-    "host.app_offered",
-    "host.app_offer_state",
-    "host.app_withdrawn",
-    "host.app_staging",
-    "host.app_arrived",
-    "host.apps_for",
-    "host.app_source",
-    "host.app_done",
-    "host.library_pull",
-    "host.library_push",
-    "host.context_pull",
-    "host.context_push",
-    "host.context_copy",
-    "host.context_copy_put",
+/// Every question the library may ask a host, with the version it arrived in; in onii-sync.methods as `callback`.
+pub(crate) const HOST_CALLS: &[(&str, &str)] = &[
+    ("host.name", "0.6.1"),
+    ("host.endpoints", "0.6.1"),
+    ("host.disco_id", "0.6.1"),
+    ("host.hello", "0.6.1"),
+    ("host.extra_features", "0.6.1"),
+    ("host.offers", "0.6.1"),
+    ("host.syncs_contexts", "0.6.1"),
+    ("host.saves", "0.6.1"),
+    ("host.save_file_policy", "0.6.1"),
+    ("host.archive_dir", "0.6.1"),
+    ("host.game_folder", "0.6.1"),
+    ("host.game_source", "0.6.1"),
+    ("host.game_inbox", "0.6.1"),
+    ("host.game_inbox_for", "0.6.1"),
+    ("host.game_arrived", "0.6.1"),
+    ("host.saves_synced", "0.6.1"),
+    ("host.announce", "0.6.1"),
+    ("host.launch_game", "0.6.1"),
+    ("host.watch", "0.6.1"),
+    ("host.app_offered", "0.6.1"),
+    ("host.app_offer_state", "0.6.1"),
+    ("host.app_withdrawn", "0.6.1"),
+    ("host.app_staging", "0.6.1"),
+    ("host.app_arrived", "0.6.1"),
+    ("host.apps_for", "0.6.1"),
+    ("host.app_source", "0.6.1"),
+    ("host.app_done", "0.6.1"),
+    ("host.library_pull", "0.6.1"),
+    ("host.library_push", "0.6.1"),
+    ("host.context_pull", "0.6.1"),
+    ("host.context_push", "0.6.1"),
+    ("host.context_copy", "0.6.1"),
+    ("host.context_copy_put", "0.6.1"),
+    ("host.managed_save", "0.6.2"),
 ];
 
 /// The program's host.
@@ -66,6 +67,10 @@ pub struct CHost {
     answer: AnswerFn,
     ctx: *mut c_void,
     drop: OniiSyncDropFn,
+    /// The managed saves the program named in answers to `host.managed_save`, by handle. An entry is never removed
+    /// or replaced while the host lives, so a reference into one lives as long as the host.
+    #[cfg(unix)]
+    managed: std::sync::Mutex<std::collections::HashMap<u64, std::sync::Arc<droidtop_agent_core::managed_save::ManagedSaveFile>>>,
 }
 
 // onii_sync_host_new's contract: `answer` is safe to call from any thread with `ctx`.
@@ -89,11 +94,17 @@ enum Answer {
 
 impl CHost {
     pub(crate) fn new(answer: AnswerFn, ctx: *mut c_void, drop: OniiSyncDropFn) -> Self {
-        CHost { answer, ctx, drop }
+        CHost {
+            answer,
+            ctx,
+            drop,
+            #[cfg(unix)]
+            managed: Default::default(),
+        }
     }
 
     fn ask(&self, method: &str, params: Value) -> Answer {
-        debug_assert!(HOST_CALLS.contains(&method), "{method} is not listed in HOST_CALLS");
+        debug_assert!(HOST_CALLS.iter().any(|(n, _)| *n == method), "{method} is not listed in HOST_CALLS");
         let name = CString::new(method).expect("method names have no NUL");
         let params = serde_json::to_vec(&params).unwrap_or_default();
         let mut reply = OniiSyncBuf { ptr: std::ptr::null_mut(), len: 0, cap: 0 };
@@ -191,9 +202,10 @@ struct Folder {
     version: Option<String>,
 }
 
+/// Where a game copy comes from: a folder, or one explicitly selected file (a ROM).
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-enum Source {
+pub(crate) enum Source {
     Folder {
         path: PathBuf,
         #[serde(default)]
@@ -204,6 +216,15 @@ enum Source {
         #[serde(default)]
         version: Option<String>,
     },
+}
+
+impl Source {
+    pub(crate) fn into_game_source(self) -> GameSource {
+        match self {
+            Source::Folder { path, version } => GameSource::Folder { path, version },
+            Source::SingleFile { path, version } => GameSource::SingleFile { path, version },
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -264,6 +285,29 @@ impl Host for CHost {
         self.get::<Option<Saves>>("host.saves", json!({ "game": game })).flatten().map(|s| (s.spec, s.roots))
     }
 
+    #[cfg(unix)]
+    fn managed_save(&self, p: &PeerId, game: &GameRef) -> Option<Result<&droidtop_agent_core::managed_save::ManagedSaveFile>> {
+        use droidtop_agent_core::sync::LockExt;
+        // "use the default" and null: the old save flow. A refusal, or an answer that names no managed save, is a
+        // refusal, never the old flow (sync-core's rule for this question).
+        let handle = match self.ask("host.managed_save", json!({ "peer": peer(p), "game": game })) {
+            Answer::Default | Answer::Value(Value::Null) => return None,
+            Answer::Refused(message) => return Some(Err(Error::Protocol(message))),
+            Answer::Value(v) => v.get("managed").and_then(Value::as_u64),
+        };
+        let named = handle.and_then(|h| match crate::lookup(&json!({ "managed": h }), "managed", "managed") {
+            Ok(crate::Object::Managed(m)) => Some((h, m)),
+            _ => None,
+        });
+        let Some((handle, scope)) = named else {
+            return Some(Err(Error::Protocol("this device's answer to host.managed_save named no managed save".into())));
+        };
+        let kept = self.managed.locked().entry(handle).or_insert(scope).clone();
+        // SAFETY: `self.managed` keeps this Arc, and entries are never removed or replaced while the host lives, so
+        // the value it points to outlives the `&self` borrow the reference is tied to.
+        Some(Ok(unsafe { &*std::sync::Arc::as_ptr(&kept) }))
+    }
+
     fn save_file_policy(&self, game: &GameRef) -> Option<SaveFilePolicy> {
         self.get::<Option<Policy>>("host.save_file_policy", json!({ "game": game }))
             .flatten()
@@ -283,10 +327,7 @@ impl Host for CHost {
 
     fn game_source(&self, game: &GameRef) -> Option<GameSource> {
         match self.ask("host.game_source", json!({ "game": game })) {
-            Answer::Value(v) => serde_json::from_value::<Option<Source>>(v).ok().flatten().map(|s| match s {
-                Source::Folder { path, version } => GameSource::Folder { path, version },
-                Source::SingleFile { path, version } => GameSource::SingleFile { path, version },
-            }),
+            Answer::Value(v) => serde_json::from_value::<Option<Source>>(v).ok().flatten().map(Source::into_game_source),
             Answer::Default => self.game_folder(game).map(|(path, version)| GameSource::Folder { path, version }),
             Answer::Refused(_) => None,
         }

@@ -703,3 +703,618 @@ pub mod pair {
         Ok(call::<Named>("pair.pair", &store.with(json!({ "input": input })))?.name)
     }
 }
+
+// Slice B (tracker #1041): these need libonii-sync 0.6.2; a program that uses them on an older library gets an
+// `unknown_method` error, or asks [`has_method`] first.
+
+unsafe extern "C" fn event_trampoline(ctx: *mut c_void, event: *const c_char, json: *const u8, len: usize) {
+    let on_event: &mut &mut dyn FnMut(&str, Value) = &mut *(ctx as *mut &mut dyn FnMut(&str, Value));
+    let name = CStr::from_ptr(event).to_str().unwrap_or("");
+    let details = if json.is_null() || len == 0 {
+        Value::Null
+    } else {
+        serde_json::from_slice(std::slice::from_raw_parts(json, len)).unwrap_or(Value::Null)
+    };
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (**on_event)(name, details)));
+}
+
+/// Calls any method by name, with `on_event` called for each event it reports (`progress`, or `server.start`'s).
+pub fn call_events<R: DeserializeOwned>(method: &str, params: &impl Serialize, on_event: &mut dyn FnMut(&str, Value)) -> Result<R> {
+    let name = CString::new(method).map_err(|_| Error::local("argument", "a method name has no NUL"))?;
+    let params = serde_json::to_vec(params).map_err(|e| Error::local("argument", e.to_string()))?;
+    let mut out = sys::OniiSyncBuf { ptr: std::ptr::null_mut(), len: 0, cap: 0 };
+    let mut on_event = on_event;
+    let ctx = &mut on_event as *mut &mut dyn FnMut(&str, Value) as *mut c_void;
+    let status = unsafe { sys::onii_sync_call_events(name.as_ptr(), params.as_ptr(), params.len(), Some(event_trampoline), ctx, &mut out) };
+    finish(method, status, take(out))
+}
+
+fn finish<R: DeserializeOwned>(method: &str, status: i32, bytes: Vec<u8>) -> Result<R> {
+    if status == sys::ONII_SYNC_OK {
+        return serde_json::from_slice(&bytes).map_err(|e| Error::local("json", format!("{method}'s answer was not understood ({e})")));
+    }
+    #[derive(Deserialize)]
+    struct Failed {
+        kind: String,
+        message: String,
+        #[serde(default)]
+        code: Option<String>,
+    }
+    let failed: Failed = serde_json::from_slice(&bytes).unwrap_or(Failed {
+        kind: "internal".into(),
+        message: format!("{method} failed ({status})"),
+        code: None,
+    });
+    Err(Error { status, kind: failed.kind, message: failed.message, code: failed.code })
+}
+
+/// How far a copy has come: `(done, total)` bytes.
+pub type Progress<'a> = &'a mut dyn FnMut(u64, u64);
+
+fn with_cancel(mut p: Value, cancel: Option<&Cancel>) -> Value {
+    if let Some(c) = cancel {
+        p["cancel"] = json!(c.0 .0);
+    }
+    p
+}
+
+fn copying<R: DeserializeOwned>(method: &str, p: &Value, progress: Progress) -> Result<R> {
+    call_events(method, p, &mut |event, details| {
+        if event == "progress" {
+            let n = |k: &str| details.get(k).and_then(Value::as_u64).unwrap_or(0);
+            progress(n("done"), n("total"));
+        }
+    })
+}
+
+/// Where a game copy comes from.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum GameSource {
+    Folder {
+        path: PathBuf,
+        version: Option<String>,
+    },
+    /// One explicitly selected file (a ROM).
+    SingleFile {
+        path: PathBuf,
+        version: Option<String>,
+    },
+}
+
+/// What a game copy must match: anything offered, a version (None for none), or a manifest read before.
+#[derive(Debug, Clone, Default)]
+pub enum Expect {
+    #[default]
+    Anything,
+    Version(Option<String>),
+    Manifest(types::gamecopy::GameFolder),
+}
+
+/// A game folder's manifest here.
+pub fn describe_game(game: &GameRef, source: &GameSource) -> Result<types::gamecopy::GameFolder> {
+    call("game.describe", &json!({ "game": game, "source": source }))
+}
+
+impl Session {
+    /// The other device's manifest of `game`.
+    pub fn game_describe(&self, game: &GameRef) -> Result<types::gamecopy::GameFolder> {
+        call("session.game_describe", &self.with(json!({ "game": game })))
+    }
+
+    /// Copies `game` from the other device into `parent/folder`, resuming a copy that stopped. A `cancel` that fires
+    /// stops it and ends the session.
+    pub fn game_pull(
+        &self,
+        game: &GameRef,
+        parent: &Path,
+        folder: &str,
+        expect: &Expect,
+        cancel: Option<&Cancel>,
+        progress: Progress,
+    ) -> Result<types::gamecopy::Copied> {
+        let mut p = self.with(json!({ "game": game, "parent": parent, "folder": folder }));
+        match expect {
+            Expect::Anything => {}
+            Expect::Version(v) => p["version"] = json!(v),
+            Expect::Manifest(m) => p["manifest"] = json!(m),
+        }
+        copying("session.game_pull", &with_cancel(p, cancel), progress)
+    }
+
+    /// Copies `source` to the other device as `folder`.
+    pub fn game_push(
+        &self,
+        game: &GameRef,
+        source: &GameSource,
+        folder: &str,
+        cancel: Option<&Cancel>,
+        progress: Progress,
+    ) -> Result<types::gamecopy::Copied> {
+        let p = self.with(json!({ "game": game, "source": source, "folder": folder }));
+        copying("session.game_push", &with_cancel(p, cancel), progress)
+    }
+
+    /// Offers the other device an app; where the offer stands there.
+    pub fn app_offer(&self, offer: &types::apps::AppOffer) -> Result<types::apps::OfferState> {
+        call("session.app_offer", &self.with(json!({ "offer": offer })))
+    }
+
+    pub fn app_state(&self, id: &str) -> Result<types::apps::OfferState> {
+        call("session.app_state", &self.with(json!({ "id": id })))
+    }
+
+    pub fn app_withdraw(&self, id: &str) -> Result<()> {
+        call::<Value>("session.app_withdraw", &self.with(json!({ "id": id }))).map(|_| ())
+    }
+
+    /// The offers the other device keeps for this one.
+    pub fn app_offers(&self) -> Result<Vec<types::apps::AppOffer>> {
+        call("session.app_offers", &self.with(json!({})))
+    }
+
+    /// Sends an accepted offer's files from `source`, the folder it was made from.
+    pub fn app_push(
+        &self,
+        offer: &types::apps::AppOffer,
+        source: &Path,
+        cancel: Option<&Cancel>,
+        progress: Progress,
+    ) -> Result<types::apps::OfferState> {
+        copying("session.app_push", &with_cancel(self.with(json!({ "offer": offer, "source": source })), cancel), progress)
+    }
+
+    /// Takes an offer's files into a folder of its own under `parent`; that folder.
+    pub fn app_pull(&self, offer: &types::apps::AppOffer, parent: &Path, cancel: Option<&Cancel>, progress: Progress) -> Result<PathBuf> {
+        #[derive(Deserialize)]
+        struct Pulled {
+            folder: PathBuf,
+        }
+        let p = with_cancel(self.with(json!({ "offer": offer, "parent": parent })), cancel);
+        Ok(copying::<Pulled>("session.app_pull", &p, progress)?.folder)
+    }
+
+    /// Tells the other device how its offer ended here.
+    pub fn app_done(&self, id: &str, outcome: &types::apps::Outcome) -> Result<()> {
+        call::<Value>("session.app_done", &self.with(json!({ "id": id, "outcome": outcome }))).map(|_| ())
+    }
+}
+
+/// The app offers a device keeps on disk: those made to it and those it made (sync-apps' store).
+#[derive(Debug)]
+pub struct Apps(Handle);
+
+impl Apps {
+    pub fn open(root: &Path) -> Result<Self> {
+        Ok(Apps(handle(&call::<Value>("apps.open", &json!({ "root": root }))?, "apps")?))
+    }
+
+    fn with(&self, extra: Value) -> Value {
+        let mut p = extra;
+        p["apps"] = json!(self.0 .0);
+        p
+    }
+
+    fn done(&self, method: &str, extra: Value) -> Result<()> {
+        call::<Value>(method, &self.with(extra)).map(|_| ())
+    }
+
+    pub fn take_offer(
+        &self,
+        from: &PeerId,
+        from_name: &str,
+        offer: &types::apps::AppOffer,
+        accepting: bool,
+    ) -> Result<types::apps::OfferState> {
+        call("apps.take_offer", &self.with(json!({ "peer": hex(from), "peer_name": from_name, "offer": offer, "accepting": accepting })))
+    }
+
+    pub fn incoming(&self) -> Result<Vec<types::apps::Kept>> {
+        call("apps.incoming", &self.with(json!({})))
+    }
+
+    pub fn answer(&self, id: &str, accept: bool) -> Result<types::apps::Kept> {
+        call("apps.answer", &self.with(json!({ "id": id, "accept": accept })))
+    }
+
+    pub fn set_incoming(&self, id: &str, state: &types::apps::OfferState) -> Result<()> {
+        self.done("apps.set_incoming", json!({ "id": id, "state": state }))
+    }
+
+    pub fn withdraw(&self, from: &PeerId, id: &str) -> Result<()> {
+        self.done("apps.withdraw", json!({ "peer": hex(from), "id": id }))
+    }
+
+    pub fn staging(&self) -> Result<PathBuf> {
+        call("apps.staging", &self.with(json!({})))
+    }
+
+    pub fn new_outgoing_files(&self, id: &str) -> Result<PathBuf> {
+        call("apps.new_outgoing_files", &self.with(json!({ "id": id })))
+    }
+
+    pub fn keep_outgoing(&self, to: &PeerId, to_name: &str, offer: &types::apps::AppOffer) -> Result<()> {
+        self.done("apps.keep_outgoing", json!({ "peer": hex(to), "peer_name": to_name, "offer": offer }))
+    }
+
+    pub fn outgoing(&self) -> Result<Vec<types::apps::Kept>> {
+        call("apps.outgoing", &self.with(json!({})))
+    }
+
+    pub fn outgoing_for(&self, to: &PeerId) -> Result<Vec<types::apps::AppOffer>> {
+        call("apps.outgoing_for", &self.with(json!({ "peer": hex(to) })))
+    }
+
+    pub fn set_outgoing(&self, id: &str, state: &types::apps::OfferState) -> Result<()> {
+        self.done("apps.set_outgoing", json!({ "id": id, "state": state }))
+    }
+
+    pub fn finish_outgoing(&self, to: &PeerId, id: &str, outcome: &types::apps::Outcome) -> Result<()> {
+        self.done("apps.finish_outgoing", json!({ "peer": hex(to), "id": id, "outcome": outcome }))
+    }
+
+    pub fn prune(&self) -> Result<()> {
+        self.done("apps.prune", json!({}))
+    }
+}
+
+/// Shares, store and forward, and the person's share keys.
+pub mod share {
+    use super::*;
+    use types::mailbox::Envelope;
+    use types::sharesaves::StoredSet;
+
+    fn b64(bytes: &[u8]) -> String {
+        const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+        for chunk in bytes.chunks(3) {
+            let n = (u32::from(chunk[0]) << 16) | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8) | u32::from(*chunk.get(2).unwrap_or(&0));
+            for i in 0..4 {
+                if i <= chunk.len() {
+                    out.push(T[((n >> (18 - 6 * i)) & 63) as usize] as char);
+                } else {
+                    out.push('=');
+                }
+            }
+        }
+        out
+    }
+
+    fn unb64(text: &str) -> Result<Vec<u8>> {
+        let value = |c: u8| -> Option<u32> {
+            Some(match c {
+                b'A'..=b'Z' => c - b'A',
+                b'a'..=b'z' => c - b'a' + 26,
+                b'0'..=b'9' => c - b'0' + 52,
+                b'+' => 62,
+                b'/' => 63,
+                _ => return None,
+            } as u32)
+        };
+        let bytes: Vec<u8> = text.bytes().filter(|&c| c != b'=').collect();
+        let mut out = Vec::with_capacity(bytes.len() * 3 / 4);
+        for chunk in bytes.chunks(4) {
+            let mut n = 0u32;
+            for (i, &c) in chunk.iter().enumerate() {
+                n |= value(c).ok_or_else(|| Error::local("json", "not base64"))? << (18 - 6 * i);
+            }
+            for i in 0..chunk.len().saturating_sub(1) {
+                out.push((n >> (16 - 8 * i)) as u8);
+            }
+        }
+        Ok(out)
+    }
+
+    /// A share: a folder the person's own sync tool carries, or a network share libonii-net opens.
+    #[derive(Debug)]
+    pub struct Share(Handle);
+
+    /// A letter from a paired device; remove it with [`Share::remove`] once applied.
+    #[derive(Debug, Clone)]
+    pub struct Letter {
+        pub from: PeerId,
+        pub payload: Vec<u8>,
+        pub path: String,
+    }
+
+    impl Share {
+        pub fn folder(path: &Path) -> Result<Self> {
+            Share::open(&json!({ "kind": "folder", "path": path }))
+        }
+
+        /// A libonii-net share from its config (`{"kind": "webdav", ...}`), sign-in included.
+        pub fn open(config: &Value) -> Result<Self> {
+            Ok(Share(handle(&call::<Value>("share.open", config)?, "share")?))
+        }
+
+        fn with(&self, extra: Value) -> Value {
+            let mut p = extra;
+            p["share"] = json!(self.0 .0);
+            p
+        }
+
+        /// Leaves `payload` for `to`, sealed to it; the path it was left at.
+        pub fn post(&self, store: &Store, to: &PeerId, payload: &[u8]) -> Result<String> {
+            #[derive(Deserialize)]
+            struct Posted {
+                path: String,
+            }
+            let p = store.with(self.with(json!({ "to": hex(to), "payload": b64(payload) })));
+            Ok(call::<Posted>("mailbox.post", &p)?.path)
+        }
+
+        /// This device's letters from devices it trusts, oldest first, and the files it could not open with why.
+        pub fn collect(&self, store: &Store) -> Result<(Vec<Letter>, Vec<(String, String)>)> {
+            #[derive(Deserialize)]
+            struct L {
+                from: String,
+                payload: String,
+                path: String,
+            }
+            #[derive(Deserialize)]
+            struct U {
+                path: String,
+                reason: String,
+            }
+            #[derive(Deserialize)]
+            struct Got {
+                letters: Vec<L>,
+                unopened: Vec<U>,
+            }
+            let got: Got = call("mailbox.collect", &store.with(self.with(json!({}))))?;
+            let mut letters = Vec::new();
+            for l in got.letters {
+                letters.push(Letter { from: peer(&l.from)?, payload: unb64(&l.payload)?, path: l.path });
+            }
+            Ok((letters, got.unopened.into_iter().map(|u| (u.path, u.reason)).collect()))
+        }
+
+        pub fn remove(&self, path: &str) -> Result<()> {
+            call::<Value>("mailbox.remove", &self.with(json!({ "path": path }))).map(|_| ())
+        }
+
+        /// A game's save set on the share, if there is one.
+        pub fn read_set(&self, sync: &ShareSaves) -> Result<Option<StoredSet>> {
+            call("share_saves.read_set", &self.with(sync.params()))
+        }
+
+        /// Syncs this device's saves of a game with the share.
+        pub fn sync_saves(&self, sync: &ShareSaves) -> Result<Outcome> {
+            call("share_saves.sync", &self.with(sync.params()))
+        }
+    }
+
+    /// One sync of a game's saves with a share.
+    #[derive(Debug)]
+    pub struct ShareSaves<'a> {
+        pub game: GameRef,
+        pub spec: SaveSpec,
+        pub roots: Roots,
+        pub baseline: PathBuf,
+        pub archive: PathBuf,
+        /// This device's name.
+        pub name: String,
+        pub choice: Option<Side>,
+        /// The ring to lock what is written with; None writes plain files.
+        pub keyring: Option<&'a Keyring>,
+    }
+
+    impl ShareSaves<'_> {
+        fn params(&self) -> Value {
+            json!({
+                "game": self.game, "spec": self.spec, "roots": self.roots, "baseline": self.baseline,
+                "archive": self.archive, "name": self.name, "choice": self.choice,
+                "keyring": self.keyring.map(|k| k.0 .0),
+            })
+        }
+    }
+
+    /// A letter's payload: an envelope and its file contents.
+    pub fn pack(envelope: &Envelope, contents: &[Vec<u8>]) -> Result<Vec<u8>> {
+        #[derive(Deserialize)]
+        struct Packed {
+            payload: String,
+        }
+        let contents: Vec<String> = contents.iter().map(|c| b64(c)).collect();
+        unb64(&call::<Packed>("mailbox.pack", &json!({ "envelope": envelope, "contents": contents }))?.payload)
+    }
+
+    /// The envelope, and the bytes after its header.
+    pub fn unpack(payload: &[u8]) -> Result<(Envelope, Vec<u8>)> {
+        #[derive(Deserialize)]
+        struct Unpacked {
+            envelope: Envelope,
+            rest: String,
+        }
+        let u: Unpacked = call("mailbox.unpack", &json!({ "payload": b64(payload) }))?;
+        Ok((u.envelope, unb64(&u.rest)?))
+    }
+
+    /// The person's share keys (age keys).
+    #[derive(Debug)]
+    pub struct Keyring(Handle);
+
+    impl Keyring {
+        fn made(v: Value) -> Result<Self> {
+            Ok(Keyring(handle(&v, "keyring")?))
+        }
+
+        pub fn new() -> Result<Self> {
+            Keyring::made(call("keyring.new", &json!({}))?)
+        }
+
+        /// From age's identity file text.
+        pub fn from_text(text: &str) -> Result<Self> {
+            Keyring::made(call("keyring.from_text", &json!({ "text": text }))?)
+        }
+
+        /// From an exported key file, locked with `passphrase` or plain.
+        pub fn import(bytes: &[u8], passphrase: Option<&str>) -> Result<Self> {
+            Keyring::made(call("keyring.import", &json!({ "bytes": b64(bytes), "passphrase": passphrase }))?)
+        }
+
+        fn with(&self, extra: Value) -> Value {
+            let mut p = extra;
+            p["keyring"] = json!(self.0 .0);
+            p
+        }
+
+        fn bytes(&self, method: &str, extra: Value, key: &str) -> Result<Vec<u8>> {
+            let v: Value = call(method, &self.with(extra))?;
+            unb64(v.get(key).and_then(Value::as_str).unwrap_or_default())
+        }
+
+        /// A new key, which new files are locked to; its public half.
+        pub fn generate(&self) -> Result<String> {
+            let v: Value = call("keyring.generate", &self.with(json!({})))?;
+            Ok(v["public_key"].as_str().unwrap_or_default().to_owned())
+        }
+
+        pub fn public_keys(&self) -> Result<Vec<String>> {
+            call("keyring.public_keys", &self.with(json!({})))
+        }
+
+        /// Adds the keys of `other` this ring lacks; how many.
+        pub fn merge(&self, other: &Keyring) -> Result<usize> {
+            let v: Value = call("keyring.merge", &self.with(json!({ "other": other.0 .0 })))?;
+            Ok(v["added"].as_u64().unwrap_or(0) as usize)
+        }
+
+        /// The ring as age's identity file text: secret, for the person's vault.
+        pub fn to_text(&self) -> Result<String> {
+            let v: Value = call("keyring.to_text", &self.with(json!({})))?;
+            Ok(v["text"].as_str().unwrap_or_default().to_owned())
+        }
+
+        pub fn export(&self, passphrase: &str) -> Result<Vec<u8>> {
+            self.bytes("keyring.export", json!({ "passphrase": passphrase }), "bytes")
+        }
+
+        pub fn lock(&self, plain: &[u8]) -> Result<Vec<u8>> {
+            self.bytes("keyring.lock", json!({ "plain": b64(plain) }), "bytes")
+        }
+
+        pub fn open(&self, locked: &[u8]) -> Result<Vec<u8>> {
+            self.bytes("keyring.open", json!({ "bytes": b64(locked) }), "plain")
+        }
+    }
+
+    /// Whether `bytes` is an age file.
+    pub fn is_locked(bytes: &[u8]) -> Result<bool> {
+        call("locked.is_locked", &json!({ "bytes": b64(bytes) }))
+    }
+}
+
+/// Pairing by comparing codes: one device offers, the other picks it, both screens show a code.
+pub mod compare {
+    use super::*;
+    use types::discovery::Offer as Offering;
+
+    /// This device offering to pair, until [`accept`] or it is dropped.
+    #[derive(Debug)]
+    pub struct Offered {
+        handle: Handle,
+        pub offer: Offering,
+    }
+
+    /// A comparison under way: the code this screen shows, and who is on the other end when known.
+    #[derive(Debug)]
+    pub struct Comparison {
+        handle: Handle,
+        pub code: String,
+        pub name: String,
+    }
+
+    #[derive(Deserialize)]
+    struct Started {
+        code: String,
+        name: String,
+    }
+
+    fn started(v: Value) -> Result<Comparison> {
+        let handle = handle(&v, "comparison")?;
+        let s: Started = serde_json::from_value(v).map_err(|e| Error::local("json", e.to_string()))?;
+        Ok(Comparison { handle, code: s.code, name: s.name })
+    }
+
+    /// Offers to pair; `program` is what this device runs.
+    pub fn offer(store: &Store, program: &str) -> Result<Offered> {
+        let v: Value = call("pair.offer", &store.with(json!({ "program": program })))?;
+        let handle = handle(&v, "offering")?;
+        let offer = serde_json::from_value(v["offer"].clone()).map_err(|e| Error::local("json", e.to_string()))?;
+        Ok(Offered { handle, offer })
+    }
+
+    /// Waits for the device that picks `offered`, until `cancel` fires.
+    pub fn accept(store: &Store, offered: Offered, cancel: Option<&Cancel>) -> Result<Comparison> {
+        started(call("pair.accept", &with_cancel(store.with(json!({ "offering": offered.handle.0 })), cancel))?)
+    }
+
+    /// The computers on this network offering to pair, with the address each answered from.
+    pub fn computers(store: &Store, timeout_ms: u64) -> Result<Vec<(Offering, String)>> {
+        #[derive(Deserialize)]
+        struct Found {
+            offer: Offering,
+            address: String,
+        }
+        let found: Vec<Found> = call("pair.computers", &store.with(json!({ "timeout_ms": timeout_ms })))?;
+        Ok(found.into_iter().map(|f| (f.offer, f.address)).collect())
+    }
+
+    pub fn pick(store: &Store, offer: &Offering, address: &str, cancel: Option<&Cancel>) -> Result<Comparison> {
+        started(call("pair.pick", &with_cancel(store.with(json!({ "offer": offer, "address": address })), cancel))?)
+    }
+
+    impl Comparison {
+        /// Stops it, from another thread, even while [`Comparison::finish`] waits on the other screen.
+        pub fn cancel(&self) -> Result<()> {
+            call::<Value>("pair.cancel", &json!({ "comparison": self.handle.0 })).map(|_| ())
+        }
+
+        /// The person's answer; the other device's name once both said the codes match.
+        pub fn finish(&self, store: &Store, same: bool) -> Result<String> {
+            #[derive(Deserialize)]
+            struct Named {
+                name: String,
+            }
+            Ok(call::<Named>("pair.finish", &store.with(json!({ "comparison": self.handle.0, "same": same })))?.name)
+        }
+    }
+}
+
+/// What [`serve_forever`] takes beside its store, host and cancel handle.
+#[derive(Debug, Clone, Serialize)]
+pub struct ServerOptions {
+    /// The LAN port; 47610 when None.
+    pub port: Option<u16>,
+    pub discovery: bool,
+    /// Direct WireGuard, rendezvous and the relay.
+    pub wireguard: bool,
+    /// The relay's `host:port`; None reads the store's `relay.json`.
+    pub relay: Option<String>,
+    /// Where streams a tunnel carries go: `{"port", "token"}`.
+    pub carry: Option<Value>,
+}
+
+impl Default for ServerOptions {
+    fn default() -> Self {
+        ServerOptions { port: None, discovery: true, wireguard: true, relay: None, carry: None }
+    }
+}
+
+/// Serves paired devices (the LAN listener, discovery, WireGuard, rendezvous, the relay) for `host`, on this thread,
+/// until `cancel` fires. `on_event` gets `listening`, `session_ended`, `warning`, `relay`, `rendezvous` and `stream`,
+/// from the server's threads, one at a time.
+pub fn serve_forever(
+    store: &Store,
+    host: &HostHandle,
+    cancel: &Cancel,
+    options: &ServerOptions,
+    on_event: &mut (dyn FnMut(&str, Value) + Send),
+) -> Result<()> {
+    let mut p = serde_json::to_value(options).map_err(|e| Error::local("argument", e.to_string()))?;
+    p["store"] = json!(store.0 .0);
+    p["host"] = json!(host.0 .0);
+    p["cancel"] = json!(cancel.0 .0);
+    call_events::<Value>("server.start", &p, on_event).map(|_| ())
+}

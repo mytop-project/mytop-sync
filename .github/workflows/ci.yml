@@ -42,6 +42,11 @@ jobs:
       - name: Stage libonii-windowcast
         shell: bash
         run: scripts/stage-windowcast-lib.sh
+      # libonii-sync calls mytop-net's shares in libonii-net (#1041, slice B): staged beside it, in a step of its own so
+      # it adds to the search path the step above set.
+      - name: Stage libonii-net
+        shell: bash
+        run: scripts/stage-net-lib.sh
       - name: Format check
         if: runner.os == 'Linux'
         run: cargo fmt --all -- --check
@@ -76,6 +81,11 @@ jobs:
       - name: Stage libonii-windowcast
         shell: bash
         run: scripts/stage-windowcast-lib.sh
+      # libonii-sync calls mytop-net's shares in libonii-net (#1041, slice B): staged beside it, in a step of its own so
+      # it adds to the search path the step above set.
+      - name: Stage libonii-net
+        shell: bash
+        run: scripts/stage-net-lib.sh
       - name: Clippy
         run: cargo clippy --workspace --all-targets --keep-going -- -D warnings
       - name: Test
@@ -285,9 +295,9 @@ jobs:
           [ -n "$version" ] || { echo "no version in Cargo.toml" >&2; exit 1; }
           python3 tools/release_channel.py "$version"
 
-  # libonii-sync's .deb and .rpm, and the libonii-windowcast0.41 packages they need (release 0, which windowcast's
-  # own release of the same version replaces), on the release just published: the ones the abi job installed on a
-  # clean Ubuntu and Fedora.
+  # libonii-sync's .deb and .rpm, and the libonii-windowcast0.41 and libonii-net0.2 packages they need (release 0,
+  # which windowcast's and mytop-net's own releases of the same version replace), on the release just published: the
+  # ones the abi job installed on a clean Ubuntu and Fedora.
   release-packages:
     needs: [release, abi]
     runs-on: ubuntu-24.04

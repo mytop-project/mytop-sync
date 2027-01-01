@@ -13,12 +13,14 @@ pub const onii_sync::ONII_SYNC_UNSUPPORTED: i32
 #[no_mangle] pub unsafe c fn onii_sync::onii_sync_buf_free(onii_sync::OniiSyncBuf)
 #[no_mangle] pub unsafe c fn onii_sync::onii_sync_buf_set(*mut onii_sync::OniiSyncBuf, *const u8, usize) -> i32
 #[no_mangle] pub unsafe c fn onii_sync::onii_sync_call(*const core::ffi::primitives::c_char, *const u8, usize, *mut onii_sync::OniiSyncBuf) -> i32
+#[no_mangle] pub unsafe c fn onii_sync::onii_sync_call_events(*const core::ffi::primitives::c_char, *const u8, usize, onii_sync::OniiSyncEventFn, *mut core::ffi::c_void, *mut onii_sync::OniiSyncBuf) -> i32
 #[no_mangle] pub unsafe c fn onii_sync::onii_sync_has_method(*const core::ffi::primitives::c_char) -> i32
 #[no_mangle] pub unsafe c fn onii_sync::onii_sync_host_new(onii_sync::OniiSyncHostFn, *mut core::ffi::c_void, onii_sync::OniiSyncDropFn, *mut u64) -> i32
 #[no_mangle] pub c fn onii_sync::onii_sync_release(u64)
 #[no_mangle] pub unsafe c fn onii_sync::onii_sync_stream_new(onii_sync::OniiSyncReadFn, onii_sync::OniiSyncWriteFn, *mut core::ffi::c_void, onii_sync::OniiSyncDropFn, *mut u64) -> i32
 #[no_mangle] pub c fn onii_sync::onii_sync_version() -> u32
 pub type onii_sync::OniiSyncDropFn = core::option::Option<fn(*mut core::ffi::c_void)>
+pub type onii_sync::OniiSyncEventFn = core::option::Option<fn(*mut core::ffi::c_void, *const core::ffi::primitives::c_char, *const u8, usize)>
 pub type onii_sync::OniiSyncHostFn = core::option::Option<fn(*mut core::ffi::c_void, *const core::ffi::primitives::c_char, *const u8, usize, *mut onii_sync::OniiSyncBuf) -> i32>
 pub type onii_sync::OniiSyncReadFn = core::option::Option<fn(*mut core::ffi::c_void, *mut u8, usize) -> i64>
 pub type onii_sync::OniiSyncWriteFn = core::option::Option<fn(*mut core::ffi::c_void, *const u8, usize) -> i64>

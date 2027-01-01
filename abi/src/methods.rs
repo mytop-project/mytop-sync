@@ -1,5 +1,5 @@
-//! Every method the library answers (#1041, section 5, slice A), by name. onii-sync.methods lists the same names;
-//! a test checks the two agree.
+//! Every method the library answers (#1041, section 5: slice A here, slice B in the modules beside this one), by
+//! name. onii-sync.methods lists the same names; a test checks the two agree.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -22,18 +22,20 @@ use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+use crate::cancel::Canceller;
 use crate::host::HOST_CALLS;
-use crate::{insert, lookup, CStream, CallError, Object};
+use crate::{insert, lookup, CStream, CallError, Events, Object};
 
 /// Runs the block with the session's channel, whatever stream it is on.
 macro_rules! with_ch {
     ($sess:expr, $ch:ident => $body:block) => {
         match &mut $sess.ch {
-            Chan::Link($ch) => $body,
-            Chan::Stream($ch) => $body,
+            $crate::methods::Chan::Link($ch) => $body,
+            $crate::methods::Chan::Stream($ch) => $body,
         }
     };
 }
+pub(crate) use with_ch;
 
 /// The methods this library answers: name, the handle kind the method works on (`-` for none), and the version
 /// it arrived in. onii-sync.methods is this list, followed by the host's callbacks.
@@ -90,22 +92,110 @@ pub(crate) const METHODS: &[(&str, &str, &str)] = &[
     ("pair.show", "store", "0.6.1"),
     ("pair.wait", "store", "0.6.1"),
     ("pair.pair", "store", "0.6.1"),
+    // Slice B (#1041, comment of 2027-01-01).
+    ("game.describe", "-", "0.6.2"),
+    ("game.safe_folder_name", "-", "0.6.2"),
+    ("session.game_describe", "session", "0.6.2"),
+    ("session.game_pull", "session", "0.6.2"),
+    ("session.game_push", "session", "0.6.2"),
+    ("session.app_offer", "session", "0.6.2"),
+    ("session.app_state", "session", "0.6.2"),
+    ("session.app_withdraw", "session", "0.6.2"),
+    ("session.app_offers", "session", "0.6.2"),
+    ("session.app_push", "session", "0.6.2"),
+    ("session.app_pull", "session", "0.6.2"),
+    ("session.app_done", "session", "0.6.2"),
+    ("apps.open", "-", "0.6.2"),
+    ("apps.take_offer", "apps", "0.6.2"),
+    ("apps.incoming", "apps", "0.6.2"),
+    ("apps.incoming_one", "apps", "0.6.2"),
+    ("apps.incoming_from", "apps", "0.6.2"),
+    ("apps.answer", "apps", "0.6.2"),
+    ("apps.set_incoming", "apps", "0.6.2"),
+    ("apps.withdraw", "apps", "0.6.2"),
+    ("apps.staging", "apps", "0.6.2"),
+    ("apps.new_outgoing_files", "apps", "0.6.2"),
+    ("apps.keep_outgoing", "apps", "0.6.2"),
+    ("apps.outgoing", "apps", "0.6.2"),
+    ("apps.outgoing_for", "apps", "0.6.2"),
+    ("apps.outgoing_source", "apps", "0.6.2"),
+    ("apps.set_outgoing", "apps", "0.6.2"),
+    ("apps.finish_outgoing", "apps", "0.6.2"),
+    ("apps.prune", "apps", "0.6.2"),
+    ("apps.new_id", "-", "0.6.2"),
+    ("apps.describe_file", "-", "0.6.2"),
+    ("apps.read_apk", "-", "0.6.2"),
+    ("apps.data_export", "-", "0.6.2"),
+    ("apps.data_import", "-", "0.6.2"),
+    ("atl.installed", "-", "0.6.2"),
+    ("atl.app", "-", "0.6.2"),
+    ("atl.make_offer", "-", "0.6.2"),
+    ("atl.refusal", "-", "0.6.2"),
+    ("atl.install", "-", "0.6.2"),
+    ("atl.runs_here", "-", "0.6.2"),
+    ("share.open", "-", "0.6.2"),
+    ("mailbox.post", "share", "0.6.2"),
+    ("mailbox.collect", "share", "0.6.2"),
+    ("mailbox.remove", "share", "0.6.2"),
+    ("mailbox.pack", "-", "0.6.2"),
+    ("mailbox.unpack", "-", "0.6.2"),
+    ("share_saves.read_set", "share", "0.6.2"),
+    ("share_saves.sync", "share", "0.6.2"),
+    ("keyring.new", "-", "0.6.2"),
+    ("keyring.from_text", "-", "0.6.2"),
+    ("keyring.import", "-", "0.6.2"),
+    ("keyring.generate", "keyring", "0.6.2"),
+    ("keyring.public_keys", "keyring", "0.6.2"),
+    ("keyring.merge", "keyring", "0.6.2"),
+    ("keyring.to_text", "keyring", "0.6.2"),
+    ("keyring.export", "keyring", "0.6.2"),
+    ("keyring.lock", "keyring", "0.6.2"),
+    ("keyring.open", "keyring", "0.6.2"),
+    ("locked.is_locked", "-", "0.6.2"),
+    ("managed.directory_identity", "-", "0.6.2"),
+    ("managed.open", "-", "0.6.2"),
+    ("managed.current", "managed", "0.6.2"),
+    ("managed.spec", "managed", "0.6.2"),
+    ("managed.manifest", "managed", "0.6.2"),
+    ("managed.apply", "managed", "0.6.2"),
+    ("pair.offer", "store", "0.6.2"),
+    ("pair.accept", "offering", "0.6.2"),
+    ("pair.computers", "store", "0.6.2"),
+    ("pair.pick", "store", "0.6.2"),
+    ("pair.finish", "comparison", "0.6.2"),
+    ("pair.cancel", "comparison", "0.6.2"),
+    ("server.start", "store", "0.6.2"),
 ];
+
+/// Whether this library lists `method`.
+pub(crate) fn listed(method: &str) -> bool {
+    METHODS.iter().any(|(name, _, _)| *name == method)
+}
 
 /// Requests whose exchange carries a file's raw contents after the JSON: `session.request` refuses them, since the
 /// caller would have to speak the framing; the methods that move files do it inside the library.
 const RAW: &[&str] = &["hello", "bye", "file_get", "file_put", "game_file_get", "game_file_put", "app_file_get", "app_file_put"];
 
-pub(crate) fn dispatch(method: &str, p: &Value) -> Result<Value, CallError> {
+pub(crate) fn dispatch(method: &str, p: &Value, events: &Events) -> Result<Value, CallError> {
+    type Slice = fn(&str, &Value, &Events) -> Option<Result<Value, CallError>>;
+    const SLICE_B: [Slice; 5] =
+        [crate::copies::dispatch, crate::apps::dispatch, crate::shares::dispatch, crate::pairing::dispatch, crate::server::dispatch];
+    for slice_b in SLICE_B {
+        if let Some(answer) = slice_b(method, p, events) {
+            return answer;
+        }
+    }
     match method {
         "sync.version" => Ok(json!({ "version": env!("CARGO_PKG_VERSION"), "number": crate::version_number() })),
         "sync.methods" => Ok(json!({
             "methods": METHODS.iter().map(|(n, k, s)| json!({ "name": n, "handle": k, "since": s })).collect::<Vec<_>>(),
-            "host": HOST_CALLS,
+            // Slice A's shape (names), then each callback with the version it arrived in.
+            "host": HOST_CALLS.iter().map(|(n, _)| *n).collect::<Vec<_>>(),
+            "callbacks": HOST_CALLS.iter().map(|(n, s)| json!({ "name": n, "since": s })).collect::<Vec<_>>(),
         })),
-        "cancel.new" => Ok(json!({ "cancel": insert(Object::Cancel(Arc::new(Cancel::new()))) })),
+        "cancel.new" => Ok(json!({ "cancel": insert(Object::Cancel(Arc::new(Canceller::default()))) })),
         "cancel.fire" => {
-            cancel(p, "cancel")?.cancel();
+            canceller(p, "cancel")?.fire();
             Ok(json!({}))
         }
 
@@ -352,7 +442,7 @@ pub(crate) struct LibraryObj {
 
 /// A session: its channel, what its hello said, and this device's name.
 pub(crate) struct Session {
-    ch: Chan,
+    pub(crate) ch: Chan,
     info: Value,
     /// This device's name, for the copy it keeps of its own saves.
     own_name: String,
@@ -365,63 +455,75 @@ pub(crate) enum Chan {
     Stream(Channel<CStream>),
 }
 
-fn ended() -> CallError {
+pub(crate) fn ended() -> CallError {
     CallError::argument("the session has ended (session.bye)")
 }
 
-fn args<T: DeserializeOwned>(p: &Value) -> Result<T, CallError> {
+pub(crate) fn args<T: DeserializeOwned>(p: &Value) -> Result<T, CallError> {
     serde_json::from_value(p.clone()).map_err(|e| CallError::argument(e.to_string()))
 }
 
-fn arg<T: DeserializeOwned>(p: &Value, key: &str) -> Result<T, CallError> {
+pub(crate) fn arg<T: DeserializeOwned>(p: &Value, key: &str) -> Result<T, CallError> {
     let v = p.get(key).ok_or_else(|| CallError::argument(format!("the parameters need {key}")))?;
     serde_json::from_value(v.clone()).map_err(|e| CallError::argument(format!("{key}: {e}")))
 }
 
-fn opt<T: DeserializeOwned>(p: &Value, key: &str) -> Result<Option<T>, CallError> {
+pub(crate) fn opt<T: DeserializeOwned>(p: &Value, key: &str) -> Result<Option<T>, CallError> {
     match p.get(key) {
         None | Some(Value::Null) => Ok(None),
         Some(v) => serde_json::from_value(v.clone()).map(Some).map_err(|e| CallError::argument(format!("{key}: {e}"))),
     }
 }
 
-fn peer_id(hex: &str) -> Result<PeerId, CallError> {
+pub(crate) fn peer_id(hex: &str) -> Result<PeerId, CallError> {
     PeerId::from_hex(hex).map_err(|_| CallError::argument(format!("{hex:?} is not a device id (64 hex digits)")))
 }
 
-fn files(list: Vec<(String, PathBuf)>) -> Value {
+pub(crate) fn files(list: Vec<(String, PathBuf)>) -> Value {
     json!(list.into_iter().map(|(name, path)| json!({ "name": name, "path": path })).collect::<Vec<_>>())
 }
 
-fn store(p: &Value) -> Result<Arc<Store>, CallError> {
+pub(crate) fn store(p: &Value) -> Result<Arc<Store>, CallError> {
     match lookup(p, "store", "store")? {
         Object::Store(s) => Ok(s),
         _ => unreachable!("lookup checks the kind"),
     }
 }
 
-fn library(p: &Value) -> Result<Arc<Mutex<LibraryObj>>, CallError> {
+pub(crate) fn library(p: &Value) -> Result<Arc<Mutex<LibraryObj>>, CallError> {
     match lookup(p, "library", "library")? {
         Object::Library(l) => Ok(l),
         _ => unreachable!("lookup checks the kind"),
     }
 }
 
-fn cancel(p: &Value, key: &str) -> Result<Arc<Cancel>, CallError> {
+pub(crate) fn canceller(p: &Value, key: &str) -> Result<Arc<Canceller>, CallError> {
     match lookup(p, key, "cancel")? {
         Object::Cancel(c) => Ok(c),
         _ => unreachable!("lookup checks the kind"),
     }
 }
 
-fn copy(p: &Value) -> Result<Arc<CopyStore>, CallError> {
+/// The cancel handle `p[key]` names, when one was passed.
+pub(crate) fn opt_canceller(p: &Value, key: &str) -> Result<Option<Arc<Canceller>>, CallError> {
+    match p.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(_) => canceller(p, key).map(Some),
+    }
+}
+
+fn cancel(p: &Value, key: &str) -> Result<Arc<Cancel>, CallError> {
+    canceller(p, key).map(|c| c.token.clone())
+}
+
+pub(crate) fn copy(p: &Value) -> Result<Arc<CopyStore>, CallError> {
     match lookup(p, "copy", "copy")? {
         Object::Copy(c) => Ok(c),
         _ => unreachable!("lookup checks the kind"),
     }
 }
 
-fn session(p: &Value) -> Result<Arc<Mutex<Option<Session>>>, CallError> {
+pub(crate) fn session(p: &Value) -> Result<Arc<Mutex<Option<Session>>>, CallError> {
     match lookup(p, "session", "session")? {
         Object::Session(s) => Ok(s),
         _ => unreachable!("lookup checks the kind"),
@@ -429,7 +531,7 @@ fn session(p: &Value) -> Result<Arc<Mutex<Option<Session>>>, CallError> {
 }
 
 /// Takes the stream `p[key]` names; it is used once.
-fn take_stream(p: &Value, key: &str) -> Result<CStream, CallError> {
+pub(crate) fn take_stream(p: &Value, key: &str) -> Result<CStream, CallError> {
     match lookup(p, key, "stream")? {
         Object::Stream(s) => s.locked().take().ok_or_else(|| CallError::argument(format!("{key} was already used"))),
         _ => unreachable!("lookup checks the kind"),
@@ -586,7 +688,7 @@ mod tests {
             .map(str::to_owned)
             .collect();
         let mut expected: Vec<String> = METHODS.iter().map(|(n, k, s)| format!("{n}\t{k}\t{s}")).collect();
-        expected.extend(HOST_CALLS.iter().map(|n| format!("{n}\tcallback\t0.6.1")));
+        expected.extend(HOST_CALLS.iter().map(|(n, since)| format!("{n}\tcallback\t{since}")));
         assert_eq!(listed, expected, "abi/onii-sync.methods differs from METHODS and HOST_CALLS");
     }
 
@@ -595,10 +697,10 @@ mod tests {
         // store.open with no folders opens the platform's own places, which a test must not touch.
         for (name, _, _) in METHODS.iter().filter(|(n, _, _)| *n != "store.open") {
             // Empty parameters: every method is known, so the worst is a missing parameter.
-            if let Err(e) = dispatch(name, &json!({})) {
+            if let Err(e) = dispatch(name, &json!({}), &Events::none()) {
                 assert_ne!(e.code, crate::ONII_SYNC_ERR_UNKNOWN_METHOD, "{name} is listed but not answered");
             }
         }
-        assert_eq!(dispatch("no.such", &json!({})).unwrap_err().code, crate::ONII_SYNC_ERR_UNKNOWN_METHOD);
+        assert_eq!(dispatch("no.such", &json!({}), &Events::none()).unwrap_err().code, crate::ONII_SYNC_ERR_UNKNOWN_METHOD);
     }
 }

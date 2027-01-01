@@ -26,11 +26,20 @@ pub type OniiSyncHostFn =
 pub type OniiSyncReadFn = Option<unsafe extern "C" fn(ctx: *mut c_void, buf: *mut u8, cap: usize) -> i64>;
 pub type OniiSyncWriteFn = Option<unsafe extern "C" fn(ctx: *mut c_void, data: *const u8, len: usize) -> i64>;
 pub type OniiSyncDropFn = Option<unsafe extern "C" fn(ctx: *mut c_void)>;
+pub type OniiSyncEventFn = Option<unsafe extern "C" fn(ctx: *mut c_void, event: *const c_char, json: *const u8, len: usize)>;
 
 extern "C" {
     pub fn onii_sync_buf_free(buf: OniiSyncBuf);
     pub fn onii_sync_buf_set(out: *mut OniiSyncBuf, data: *const u8, len: usize) -> i32;
     pub fn onii_sync_call(method: *const c_char, params: *const u8, len: usize, out: *mut OniiSyncBuf) -> i32;
+    pub fn onii_sync_call_events(
+        method: *const c_char,
+        params: *const u8,
+        len: usize,
+        events: OniiSyncEventFn,
+        ctx: *mut c_void,
+        out: *mut OniiSyncBuf,
+    ) -> i32;
     pub fn onii_sync_has_method(method: *const c_char) -> i32;
     pub fn onii_sync_host_new(answer: OniiSyncHostFn, ctx: *mut c_void, drop: OniiSyncDropFn, out: *mut u64) -> i32;
     pub fn onii_sync_release(handle: u64);
