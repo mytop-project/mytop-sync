@@ -498,7 +498,16 @@ fn announce_and_look_up(sv: &Server) {
     let mut blocked_until = Instant::now();
     let mut lookup_at: std::collections::BTreeMap<String, Instant> = Default::default();
     sv.nap(Duration::from_secs(5));
+    // None: the first round takes in whatever is on disk, in case it changed before the server got here.
+    let mut settings_seen = None;
     while !sv.stop.load(Ordering::SeqCst) {
+        // The person turns rendezvous on or off, or changes its servers, in another copy of the program (the window, a
+        // command line): take in what it saved, as the program's own periodic work does.
+        let stamp = settings_stamp(sv);
+        if stamp != settings_seen {
+            sv.store.reload_settings();
+            settings_seen = stamp;
+        }
         let (on, servers, stun) = {
             let s = sv.store.settings.locked();
             (s.rendezvous, rendezvous::Server::list(&s.discovery_servers), s.stun_servers.clone())
@@ -571,6 +580,12 @@ fn announce_and_look_up(sv: &Server) {
         }
         sv.nap(Duration::from_secs(5));
     }
+}
+
+/// When the settings file was last written, and its length: a change means another copy saved settings.
+fn settings_stamp(sv: &Server) -> Option<(std::time::SystemTime, u64)> {
+    let meta = std::fs::metadata(sv.store.dirs.settings()).ok()?;
+    Some((meta.modified().ok()?, meta.len()))
 }
 
 /// What this computer announces: the address STUN found for its WireGuard socket, and the endpoints the host states

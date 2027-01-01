@@ -5,6 +5,12 @@ All notable changes to mytop-sync. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+### Fixed
+- `server.start`'s rendezvous takes in settings another copy of the program saves while the server runs (rendezvous turned on or off, other discovery or STUN servers); before, it kept the settings it had at start.
+
+### Added
+- Tests of `server.start`'s paths away from the LAN, through the C functions: a session through direct WireGuard, a stream a tunnel carries handed to the program's loopback port (the token, the peer, the side link both ways, datagrams only from the address that said the token), a session through a relay, and rendezvous finding the address by STUN on the WireGuard socket after settings saved later turn it on (mytop-project/tracker#1035).
+
 ## [0.6.2]
 
 ### Added
