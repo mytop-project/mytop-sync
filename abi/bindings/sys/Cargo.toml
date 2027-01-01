@@ -1,0 +1,9 @@
+[package]
+name = "onii-sync-sys"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Raw bindings to libonii-sync, mytop-sync as a shared library"
+links = "onii-sync"
+build = "build.rs"

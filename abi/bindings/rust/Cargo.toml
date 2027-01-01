@@ -1,0 +1,17 @@
+[package]
+name = "onii-sync-rs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Typed Rust wrapper over libonii-sync: mytop-sync's store, library, sessions, save sync and pairing from the shared library"
+
+[lib]
+name = "onii_sync_rs"
+
+[dependencies]
+onii-sync-sys = { path = "../sys" }
+# The data the library's methods take and give (tracker #1041, S2), at its own paths.
+onii-sync-types = { path = "../../../crates/types" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

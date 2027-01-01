@@ -104,6 +104,38 @@ jobs:
           cc -Wall -Werror -o "$RUNNER_TEMP/smoke" abi/tests/smoke.c -Iabi -L"$lib" -lonii-sync
           readelf -d "$RUNNER_TEMP/smoke" | grep -F "Shared library: [libonii-sync.so.$ABI]"
           LD_LIBRARY_PATH="$lib:$ONII_WINDOWCAST_LIB_DIR" "$RUNNER_TEMP/smoke"
+      - name: The Rust bindings name every exported symbol
+        run: |
+          set -eu
+          sed -n 's/^ *pub fn \(onii_sync_[a-z_]*\)(.*/\1/p' abi/bindings/sys/src/lib.rs | sort > "$RUNNER_TEMP/bound"
+          if ! diff -u abi/onii-sync.symbols "$RUNNER_TEMP/bound"; then
+            echo "::error::abi/bindings/sys/src/lib.rs and abi/onii-sync.symbols name different functions"
+            exit 1
+          fi
+      - name: The Rust wrapper links the installed library and passes its tests
+        run: |
+          set -eu
+          export ONII_SYNC_LIB_DIR="$RUNNER_TEMP/lib"
+          export LD_LIBRARY_PATH="$RUNNER_TEMP/lib:$ONII_WINDOWCAST_LIB_DIR"
+          export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-Wl,-rpath,$RUNNER_TEMP/lib"
+          cd abi/bindings
+          cargo fmt --all --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+          # The test program names the shared library, with no copy of its code inside: not the C interface, and
+          # none of mytop-sync's behaviour (sessions, pairing), only the data types' serde code.
+          bin=$(cargo test --locked --no-run --message-format=json -p onii-sync-rs \
+            | jq -r 'select(.reason == "compiler-artifact" and .profile.test and .executable != null and (.target.kind | index("test"))) | .executable' | head -n1)
+          test -n "$bin"
+          readelf -d "$bin" | grep -F "Shared library: [libonii-sync.so.$ABI]"
+          if nm "$bin" | grep -q ' T onii_sync_'; then
+            echo "::error::the wrapper's test program carries its own copy of the library"
+            exit 1
+          fi
+          if nm -C "$bin" | grep -E ' [Tt] droidtop_agent_(core::(client::connect|server::serve|pairing::|savesync::sync)|pair::)'; then
+            echo "::error::the wrapper's test program carries mytop-sync's behaviour; it must call the library"
+            exit 1
+          fi
 
   android:
     # Each APK carries its own copy (tracker #1035, 7.3), named as Android loads it: libonii_sync.so, beside the
@@ -178,6 +210,14 @@ jobs:
           cargo build --release -p onii-sync --lib
           test -f target/release/onii_sync.dll
           test -f target/release/onii_sync.dll.lib
+      - name: The Rust wrapper links the DLL and passes its tests
+        shell: bash
+        run: |
+          set -eu
+          export ONII_SYNC_LIB_DIR="$(cygpath -w "$PWD/target/release")"
+          export PATH="$PWD/target/release:$PATH"
+          cd abi/bindings
+          cargo test --locked
       - name: Keep the DLL
         shell: bash
         run: |

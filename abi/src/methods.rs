@@ -330,7 +330,8 @@ pub(crate) fn dispatch(method: &str, p: &Value) -> Result<Value, CallError> {
             }
         }
         "pair.pair" => {
-            let name = droidtop_agent_pair::pair(&store(p)?, &arg::<String>(p, "input")?).map_err(|m| CallError::failed("pairing", m))?;
+            let (s, input) = (store(p)?, arg::<String>(p, "input")?);
+            let name = droidtop_agent_pair::pair(&s, &input).map_err(|m| CallError::failed("pairing", m))?;
             Ok(json!({ "name": name }))
         }
 
