@@ -77,7 +77,10 @@ int32_t onii_sync_has_method(const char *method);
 // # Safety
 // `method` is a NUL-terminated string; `params` is valid for `len` bytes or null; `out` is valid for one
 // [`OniiSyncBuf`], which is overwritten without being freed.
-int32_t onii_sync_call(const char *method, const uint8_t *params, uintptr_t len, OniiSyncBuf *out);
+int32_t onii_sync_call(const char *method,
+                       const uint8_t *params,
+                       uintptr_t len,
+                       OniiSyncBuf *out);
 
 // Lets go of a handle. The object goes once nothing in progress still uses it. Unknown handles and 0 are ignored.
 void onii_sync_release(uint64_t handle);
@@ -93,14 +96,19 @@ void onii_sync_buf_free(OniiSyncBuf buf);
 //
 // # Safety
 // `out` is a buffer the library passed to the host (or an empty one); `data` is valid for `len` bytes or null.
-int32_t onii_sync_buf_set(OniiSyncBuf *out, const uint8_t *data, uintptr_t len);
+int32_t onii_sync_buf_set(OniiSyncBuf *out,
+                          const uint8_t *data,
+                          uintptr_t len);
 
 // Registers a program's host: the function the library asks while it serves a connection for this program
 // (`serve`). `drop` is called with `ctx` once the host handle is released and no connection still uses it.
 //
 // # Safety
 // `answer` is safe to call from any thread with `ctx`; `out` is valid for one handle.
-int32_t onii_sync_host_new(OniiSyncHostFn answer, void *ctx, OniiSyncDropFn drop, uint64_t *out);
+int32_t onii_sync_host_new(OniiSyncHostFn answer,
+                           void *ctx,
+                           OniiSyncDropFn drop,
+                           uint64_t *out);
 
 // Registers a stream the program opened (a socket, a pipe, a tunnel of its own), for `serve` or
 // `session.open_stream`. The first of those to use the handle takes the stream; `drop` is called with `ctx` when it

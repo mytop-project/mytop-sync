@@ -126,7 +126,7 @@ jobs:
           echo "comparing with $last"
           # A crate the last release did not have yet has nothing to be compatible with: it is left out until released.
           new=()
-          for manifest in crates/*/Cargo.toml; do
+          for manifest in crates/*/Cargo.toml abi/Cargo.toml; do
             name="$(sed -n 's/^name = "\(.*\)"$/\1/p' "$manifest" | head -1)"
             git cat-file -e "$last:$manifest" 2>/dev/null || { echo "$name is new since $last"; new+=(--exclude "$name"); }
           done
@@ -250,6 +250,12 @@ jobs:
       platforms-ref: c4b252eff7bd9610a5df0ba451086b8dae2cbf09
       rust: true
 
+  # libonii-sync's interface check (abi.yml: soname, symbols, header, methods, a C program, Android, Windows and the
+  # Linux packages), on the release channels only, so no release goes out without it (mytop-project/tracker#1041).
+  abi:
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/stable' || github.ref == 'refs/heads/testing' || github.ref == 'refs/heads/unstable')
+    uses: ./.github/workflows/abi.yml
+
   release-policy:
     runs-on: ubuntu-24.04
     steps:
@@ -261,7 +267,7 @@ jobs:
   release:
     # Publication is owned by GitHub; mirrored Forgejo channel refs must not publish a second release.
     if: github.server_url == 'https://github.com' && github.event_name == 'push' && (github.ref == 'refs/heads/stable' || github.ref == 'refs/heads/testing' || github.ref == 'refs/heads/unstable')
-    needs: [test, droidtop-agent, semver, droidtop, spec, release-policy]
+    needs: [test, droidtop-agent, semver, droidtop, spec, release-policy, abi]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -278,3 +284,33 @@ jobs:
           version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
           [ -n "$version" ] || { echo "no version in Cargo.toml" >&2; exit 1; }
           python3 tools/release_channel.py "$version"
+
+  # libonii-sync's .deb and .rpm, and the libonii-windowcast0.41 packages they need (release 0, which windowcast's
+  # own release of the same version replaces), on the release just published: the ones the abi job installed on a
+  # clean Ubuntu and Fedora.
+  release-packages:
+    needs: [release, abi]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: libonii-sync-linux-*
+          path: linux
+          merge-multiple: true
+      - name: Attach them to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -eu
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
+          if [ "$BRANCH" = stable ]; then tag="v$version"; else tag="v$version-$BRANCH"; fi
+          ls -l linux
+          (cd linux && sha256sum -- *.deb *.rpm > SHA256SUMS)
+          gh release upload "$tag" linux/* --repo "$REPO" --clobber

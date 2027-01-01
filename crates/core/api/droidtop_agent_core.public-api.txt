@@ -196,6 +196,20 @@ impl core::fmt::Debug for droidtop_agent_core::client::Path
 pub fn droidtop_agent_core::client::Path::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for droidtop_agent_core::client::Path
 impl core::marker::StructuralPartialEq for droidtop_agent_core::client::Path
+pub struct droidtop_agent_core::client::Hello
+pub droidtop_agent_core::client::Hello::disco: core::option::Option<alloc::string::String>
+pub droidtop_agent_core::client::Hello::endpoints: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_core::client::Hello::features: alloc::vec::Vec<alloc::string::String>
+pub droidtop_agent_core::client::Hello::moved_to: core::option::Option<onii_windowcast_rs::PeerId>
+pub droidtop_agent_core::client::Hello::name: alloc::string::String
+impl core::clone::Clone for droidtop_agent_core::client::Hello
+pub fn droidtop_agent_core::client::Hello::clone(&self) -> Self
+impl core::cmp::Eq for droidtop_agent_core::client::Hello
+impl core::cmp::PartialEq for droidtop_agent_core::client::Hello
+pub fn droidtop_agent_core::client::Hello::eq(&self, &Self) -> bool
+impl core::fmt::Debug for droidtop_agent_core::client::Hello
+pub fn droidtop_agent_core::client::Hello::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for droidtop_agent_core::client::Hello
 pub struct droidtop_agent_core::client::RendezvousSettings
 pub droidtop_agent_core::client::RendezvousSettings::servers: alloc::vec::Vec<alloc::string::String>
 pub droidtop_agent_core::client::RendezvousSettings::state: std::path::PathBuf
@@ -227,6 +241,7 @@ pub droidtop_agent_core::client::Target::name: &'a str
 pub droidtop_agent_core::client::Target::peer: onii_windowcast_rs::PeerId
 pub droidtop_agent_core::client::Target::rendezvous: core::option::Option<&'a droidtop_agent_core::client::RendezvousSettings>
 pub fn droidtop_agent_core::client::connect(&droidtop_agent_core::keys::DeviceKey, &droidtop_agent_core::client::Target<'_>) -> core::result::Result<droidtop_agent_core::client::Session, droidtop_agent_core::client::ConnectError>
+pub fn droidtop_agent_core::client::hello_on<S: alloc::io::read::Read + core::io::write::Write>(&mut droidtop_agent_core::channel::Channel<S>, &droidtop_agent_core::keys::DeviceKey, &str) -> core::result::Result<droidtop_agent_core::client::Hello, droidtop_agent_core::client::ConnectError>
 pub mod droidtop_agent_core::confirm
 pub struct droidtop_agent_core::confirm::Comparing
 pub droidtop_agent_core::confirm::Comparing::code: alloc::string::String
