@@ -2030,7 +2030,7 @@ source = "git+https://github.com/mytop-project/mytop-net?rev=02b9fba55be208e49d9
 
 [[package]]
 name = "onii-sync"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "age",
  "base64 0.22.1",
@@ -2046,7 +2046,7 @@ dependencies = [
 
 [[package]]
 name = "onii-sync-types"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "sync-apps",
  "sync-core",
@@ -3172,7 +3172,7 @@ dependencies = [
 
 [[package]]
 name = "sync-apps"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "dirs",
  "serde",
@@ -3186,7 +3186,7 @@ dependencies = [
 
 [[package]]
 name = "sync-core"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "age",
  "boringtun",
@@ -3214,7 +3214,7 @@ dependencies = [
 
 [[package]]
 name = "sync-pair"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "if-addrs",
  "serde_json",
@@ -3224,7 +3224,7 @@ dependencies = [
 
 [[package]]
 name = "sync-relay"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "ed25519-dalek 2.2.0",
  "rand_core 0.6.4",
@@ -3233,7 +3233,7 @@ dependencies = [
 
 [[package]]
 name = "sync-store"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "dirs",
  "gethostname",
