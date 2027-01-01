@@ -5,6 +5,15 @@ All notable changes to mytop-sync. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.6.1]
+
+### Added
+- **libonii-sync**, mytop-sync as one shared library with a C interface (`abi/`, package `onii-sync`; design in mytop-project/tracker#1041, dynamic linking step 2 of #1035). Eight C functions (`abi/onii-sync.h`, `abi/onii-sync.symbols`); everything else is a named method with JSON parameters and result, over handles the library hands out (`abi/onii-sync.methods`). This release answers the store, the library's change log, save specs, contexts and their copies, sessions (dialled by the library, or over a stream the program opened), save sync, serving a connection for a program's host, and code pairing. soname `libonii-sync.so.0.6`; packages `libonii-sync0.6` (.deb, .rpm), which need `libonii-windowcast0.41`.
+- `onii-sync-types` (`crates/types`): the data those methods take and give, at the paths programs will use. It names today's types in `sync-core` and `sync-store`.
+- `sync-core`: `client::hello_on` and `client::Hello`, the hello `connect` says, on a channel over a stream the caller opened.
+
+Nothing existing changed: a program that uses `sync-core`, `sync-store`, `sync-pair` or `sync-apps` today moves to 0.6.1 with no edits.
+
 ## [0.6.0]
 
 ### Changed (breaking)

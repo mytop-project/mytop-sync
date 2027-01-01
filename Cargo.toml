@@ -1,9 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/store", "crates/pair", "crates/apps"]
+members = ["crates/core", "crates/store", "crates/pair", "crates/apps", "crates/types", "abi"]
 
 [workspace.package]
-version = "0.6.0"
+version = "0.6.1"
 edition = "2021"
 license = "GPL-3.0-only"
 repository = "https://github.com/mytop-project/mytop-sync"

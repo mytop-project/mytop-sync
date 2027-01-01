@@ -2015,6 +2015,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
+name = "onii-sync"
+version = "0.6.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sync-core",
+ "sync-pair",
+ "sync-store",
+]
+
+[[package]]
+name = "onii-sync-types"
+version = "0.6.1"
+dependencies = [
+ "sync-core",
+ "sync-store",
+]
+
+[[package]]
 name = "onii-windowcast-rs"
 version = "0.41.0"
 source = "git+https://github.com/mytop-project/windowcast?rev=0bc11a42246c8f29c1dffeeea3914e56918f5cf8#0bc11a42246c8f29c1dffeeea3914e56918f5cf8"
@@ -3133,7 +3152,7 @@ dependencies = [
 
 [[package]]
 name = "sync-apps"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "dirs",
  "serde",
@@ -3147,7 +3166,7 @@ dependencies = [
 
 [[package]]
 name = "sync-core"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "age",
  "boringtun",
@@ -3175,7 +3194,7 @@ dependencies = [
 
 [[package]]
 name = "sync-pair"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "if-addrs",
  "serde_json",
@@ -3185,7 +3204,7 @@ dependencies = [
 
 [[package]]
 name = "sync-store"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "dirs",
  "gethostname",

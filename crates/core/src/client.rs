@@ -164,6 +164,24 @@ fn parse_address(text: &str) -> Option<SocketAddr> {
 }
 
 fn hello(mut ch: Channel<Link>, address: String, path: Path, key: &DeviceKey, name: &str) -> Result<Session, ConnectError> {
+    let Hello { name, endpoints, disco, features, moved_to } = hello_on(&mut ch, key, name)?;
+    Ok(Session { ch, address, path, name, endpoints, disco, features, moved_to })
+}
+
+/// What the other device's hello said: its name, its WireGuard endpoints, its global discovery ID, its features,
+/// and the identity it moved to (checked: both keys signed it).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hello {
+    pub name: String,
+    pub endpoints: Vec<String>,
+    pub disco: Option<String>,
+    pub features: Vec<String>,
+    pub moved_to: Option<PeerId>,
+}
+
+/// The hello [`connect`] says, on a channel the caller opened over a stream of its own (libonii-sync's
+/// `session.open_stream`, mytop-project/tracker#1041): this device's name, protocol version and features.
+pub fn hello_on<S: Read + Write>(ch: &mut Channel<S>, key: &DeviceKey, name: &str) -> Result<Hello, ConnectError> {
     let features = FEATURES.iter().map(|f| f.to_string()).collect();
     let disco = rendezvous::certificate(key).ok().map(|c| c.device_id());
     ch.send_json(&Request::Hello { name: name.to_string(), version: PROTOCOL_VERSION, features, disco })?;
@@ -175,7 +193,7 @@ fn hello(mut ch: Channel<Link>, address: String, path: Path, key: &DeviceKey, na
     };
     // Only a move both keys signed, from the identity this session reached.
     let moved_to = moved.and_then(|m| m.check(&ch.peer()));
-    Ok(Session { ch, address, path, name, endpoints, disco, features, moved_to })
+    Ok(Hello { name, endpoints, disco, features, moved_to })
 }
 
 /// A session with [`target`], in the design's order.

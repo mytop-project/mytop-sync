@@ -1,0 +1,23 @@
+[package]
+name = "onii-sync"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "mytop-sync as a shared library with a C interface: handles and named JSON methods"
+
+# One installed copy serves every program on a device (mytop-project/tracker#1035, section 7; design in #1041; the
+# owner, 2026-12-31: "I definitely wanna do dynamic linking from now on" and "One C interface"). onii-sync.h is the
+# ABI, onii-sync.symbols lists every exported symbol and onii-sync.methods every method; the abi workflow checks
+# all three against the built library.
+[lib]
+name = "onii_sync"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+sync-core = { path = "../crates/core" }
+sync-store = { path = "../crates/store" }
+sync-pair = { path = "../crates/pair" }
+serde.workspace = true
+serde_json.workspace = true

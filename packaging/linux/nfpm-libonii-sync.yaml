@@ -1,0 +1,54 @@
+# libonii-sync: mytop-sync (device identity, pairing, sessions, the library and save sync) as one shared library
+# every program on the computer links (mytop-project/tracker#1035, section 7; #1041). build.sh fills in the
+# variables. One package per ABI: the name carries it (0.6), so a breaking release installs beside this one until
+# no program needs it.
+name: libonii-sync${ABI}
+arch: ${NFPM_ARCH}
+platform: linux
+version: ${PKG_VERSION}
+release: ${PKG_RELEASE}
+section: libs
+priority: optional
+maintainer: Onii Mediaworks <noreply@github.com>
+vendor: Onii Mediaworks
+homepage: https://github.com/mytop-project/mytop-sync
+license: GPL-3.0-only
+description: |-
+  Onii Rainbow sync library (pairing, sessions, library and saves)
+  Device pairing, the session channel between paired devices, the game
+  library's change log and save sync, as one shared library the Onii Rainbow
+  programs share, with a C interface (onii-sync.h).
+provides:
+  - libonii-sync.so.${ABI}
+contents:
+  - src: ${STAGE}/lib/libonii-sync.so.${ABI}
+    dst: /usr/lib/${DEB_MULTIARCH}/libonii-sync.so.${ABI}
+    packager: deb
+  - src: libonii-sync.so.${ABI}
+    dst: /usr/lib/${DEB_MULTIARCH}/libonii-sync.so
+    type: symlink
+    packager: deb
+  - src: ${STAGE}/lib/libonii-sync.so.${ABI}
+    dst: /usr/lib64/libonii-sync.so.${ABI}
+    packager: rpm
+  - src: libonii-sync.so.${ABI}
+    dst: /usr/lib64/libonii-sync.so
+    type: symlink
+    packager: rpm
+  - src: ${STAGE}/include/onii-sync.h
+    dst: /usr/include/onii-sync.h
+  - src: ${STAGE}/LICENSE
+    dst: /usr/share/doc/libonii-sync${ABI}/LICENSE
+scripts:
+  postinstall: ${PKGFILES}/ldconfig.sh
+  postremove: ${PKGFILES}/ldconfig.sh
+overrides:
+  deb:
+    depends:
+      - libc6 (>= ${LIB_GLIBC_MIN})
+      - libgcc-s1
+      - libonii-windowcast${WC_ABI} (>= ${WC_VERSION})
+  rpm:
+    depends:
+      - glibc >= ${LIB_GLIBC_MIN}
+      - libonii-windowcast${WC_ABI} >= ${WC_VERSION}

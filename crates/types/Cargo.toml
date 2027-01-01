@@ -1,0 +1,22 @@
+[package]
+name = "onii-sync-types"
+description = "The data that crosses libonii-sync's C interface: the protocol's messages, library records, save specs, contexts, copies, app offers and the store's settings and devices"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# The schema of libonii-sync (mytop-project/tracker#1041, S2): its methods take and give these types as JSON, in
+# their serde form. A program links this crate statically, as a C program includes a header's structs; what
+# these types are used for runs in the one installed library.
+#
+# For now the definitions stay in sync-core and sync-store, and this crate names them at its own paths
+# (tracker#1041, implementation note 1). Moving the definitions here later changes none of these paths.
+[lib]
+name = "onii_sync_types"
+path = "src/lib.rs"
+
+[dependencies]
+sync-core = { path = "../core" }
+sync-store = { path = "../store" }
