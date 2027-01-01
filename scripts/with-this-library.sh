@@ -22,7 +22,11 @@ if ! grep -q "$url" Cargo.lock; then
     exit 0
 fi
 args=(); names=()
-for spec in sync-core:crates/core sync-store:crates/store sync-pair:crates/pair sync-apps:crates/apps; do
+# The shared library's Rust side too (onii-sync-types, onii-sync-sys, onii-sync-rs) and the relay crate: a program
+# that calls libonii-sync links the library scripts/stage-this-lib.sh built from this checkout, so it takes the
+# wrapper from the same commit.
+for spec in sync-core:crates/core sync-store:crates/store sync-pair:crates/pair sync-apps:crates/apps \
+    onii-sync-types:crates/types sync-relay:crates/relay onii-sync-sys:abi/bindings/sys onii-sync-rs:abi/bindings/rust; do
     name="${spec%%:*}"; path="${spec#*:}"
     grep -q "^name = \"$name\"$" Cargo.lock || continue
     args+=(--config "patch.\"$url\".$name.path=\"$here/$path\"")
