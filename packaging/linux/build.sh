@@ -12,6 +12,8 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 ARCH=$1 LIB=$2 WC_SRC=$3 WC_LIB=$4 OUT=$5
+# libonii-sync's own package release, read before pack() sets PKG_RELEASE for the libonii-windowcast package.
+SYNC_RELEASE=${PKG_RELEASE:-1}
 die() { echo "build.sh: $*" >&2; exit 1; }
 NFPM_VERSION=2.47.0
 NFPM_SHA256_x86_64=0660ca602b2d2d2ae4781a06c692b3eeb9d437ffea05b831d76e41f4a3188783
@@ -72,5 +74,5 @@ pack() {
 WC_VERSION=$(version_of "$WC_SRC/Cargo.toml")
 WC_ABI=$(abi_of "$WC_VERSION")
 pack onii-windowcast "$WC_SRC/packaging/linux/nfpm-libonii-windowcast.yaml" "$WC_LIB" "$WC_SRC/abi/onii-windowcast.h" "$WC_SRC/LICENSE" "$WC_VERSION" 0
-pack onii-sync "$here/nfpm-libonii-sync.yaml" "$LIB" "$root/abi/onii-sync.h" "$root/LICENSE" "$(version_of "$root/Cargo.toml")" "${PKG_RELEASE:-1}"
+pack onii-sync "$here/nfpm-libonii-sync.yaml" "$LIB" "$root/abi/onii-sync.h" "$root/LICENSE" "$(version_of "$root/Cargo.toml")" "$SYNC_RELEASE"
 ls -l "$OUT"
